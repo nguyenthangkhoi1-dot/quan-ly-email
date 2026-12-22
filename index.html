@@ -41,7 +41,8 @@ td.n{font-variant-numeric:tabular-nums;color:var(--mut)}
 a{color:#17633a}
 .tag{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:600;font-size:13px;white-space:nowrap;background:#eef1ef}
 .sent{background:#e3eefb;color:#1c4f8c}.replied,.interest,.quote,.win{background:#dcf3e3;color:#14632f}
-.noneed,.bounce,.stop{background:#fbe6e4;color:#9b2a20}.due{color:#a94d00;font-weight:700}
+.noneed,.bounce,.stop{background:#fbe6e4;color:#9b2a20}.r4,.r3{background:#dcf3e3;color:#14632f}.r2{background:#fff3dc;color:#7a4a00}.r1,.r0{background:#fbe6e4;color:#9b2a20}.tag[class*=' r']{font-size:11px}
+.due{color:#a94d00;font-weight:700}
 .empty{padding:44px 16px;text-align:center;color:var(--mut)}
 .pg{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px}
 dialog{border:0;border-radius:12px;width:min(700px,94vw);padding:18px;box-shadow:0 12px 50px #0005}
@@ -145,7 +146,7 @@ const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);if(d.getDay()===0)d.s
 const vd=s=>s?s.split('-').reverse().join('/'):'';
 const due=c=>c.next&&c.next<=day()&&!CLOSED.includes(c.st);
 const sentToday=()=>S.log.filter(l=>l.k==='sent'&&day(new Date(l.t))===day()).length;
-const F={all:['Tất cả',()=>true],new:['Chưa gửi',c=>c.st==='new'],due:['Cần nhắc hôm nay',due],wait:['Chờ trả lời',c=>c.st==='sent'],hot:['Quan tâm',c=>['replied','interest','quote'].includes(c.st)],win:['Chốt đơn',c=>c.st==='win'],off:['Đã dừng',c=>['noneed','bounce','stop'].includes(c.st)],noem:['Thiếu email',c=>!c.email.length]};
+const F={all:['Tất cả',()=>true],new:['Chưa gửi',c=>c.st==='new'],due:['Cần nhắc hôm nay',due],wait:['Chờ trả lời',c=>c.st==='sent'],hot:['Quan tâm',c=>['replied','interest','quote'].includes(c.st)],win:['Chốt đơn',c=>c.st==='win'],off:['Đã dừng',c=>['noneed','bounce','stop'].includes(c.st)],noem:['Thiếu email',c=>!c.email.length],weak:['Email yếu',c=>c.email.length>0&&best(c)<2],rival:['Có thể là đối thủ',c=>/đối thủ/i.test(c.note)]};
 function toast(m,u){const t=$('#toast');t.innerHTML=esc(m)+(u?' <button data-a="undo">Hoàn tác</button>':'');t.style.display='flex';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',7000)}
 function change(fn,msg){undo=JSON.stringify(S);fn();if(save())toast(msg,true);render()}
 function rows(){const q=norm(ui.q);return mine().filter(c=>F[ui.f][1](c)&&(!ui.kcn||place(c)===ui.kcn)&&(!q||norm([c.name,c.nganh,c.kcn,c.qg,c.dc,c.note,c.nguoi,...c.email,...c.sdt].join(' ')).includes(q)))}
@@ -159,10 +160,10 @@ function rList(){
  const r=rows(),P=Math.max(1,Math.ceil(r.length/PER));ui.pg=Math.min(ui.pg,P);
  $('#list').innerHTML=!r.length?`<div class="empty">${mine().length?'Không có khách nào khớp bộ lọc này.':xk()?'Chưa có khách xuất khẩu. Bấm <b>Nhập danh sách</b> rồi dán bảng từ Excel hoặc Google Sheets.':'Chưa có khách Việt Nam. Bấm <b>Nhập danh sách</b> rồi dán bảng từ Excel, Google Sheets hoặc nút Chép ở mục Beverage.'}</div>`:
  `<div class="wrap"><table><thead><tr><th>STT</th><th>Công ty</th><th>Ngành</th><th>${xk()?'Quốc gia':'KCN'} / Địa chỉ</th><th>SĐT</th><th>Trạng thái</th><th>Nhắc tiếp</th><th></th></tr></thead><tbody>${r.slice((ui.pg-1)*PER,ui.pg*PER).map((c,i)=>`<tr><td class="n">${(ui.pg-1)*PER+i+1}</td>
- <td><div class="name">${esc(c.name)}</div><div class="mut">${esc(c.email.join(' · ')||'Chưa có email')}</div>${c.note?`<div class="mut">📝 ${esc(c.note)}</div>`:''}</td><td>${esc(c.nganh)}</td><td>${place(c)?`<b>${esc(place(c))}</b><br>`:''}<span class="mut">${esc(c.dc)}</span></td>
+ <td><div class="name">${esc(c.name)}</div><div class="mut">${c.email.length?[...c.email].sort((a,b)=>rate(b,c)[0]-rate(a,c)[0]).map(e=>{const[n,w]=rate(e,c);return`${esc(e)} <span class="tag r${n}" title="${w}">${RN[n]}: ${w}</span>`}).join('<br>'):'Chưa có email'}</div>${c.note?`<div class="mut">📝 ${esc(c.note)}</div>`:''}</td><td>${esc(c.nganh)}</td><td>${place(c)?`<b>${esc(place(c))}</b><br>`:''}<span class="mut">${esc(c.dc)}</span></td>
  <td>${c.sdt.map(p=>c.g==='xk'?(p[0]==='+'?`<a href="https://wa.me/${p.slice(1)}" target="_blank" rel="noopener">${p} WhatsApp</a>`:esc(p)):/^0[35789]\d{8}$/.test(p)?`<a href="https://zalo.me/${p}" target="_blank" rel="noopener">${p} Zalo</a>`:esc(p)).join('<br>')}</td>
  <td><span class="tag ${c.st}">${ST[c.st]}</span><div class="mut">${c.step?`Đã gửi ${c.step}/4`:''}</div></td><td class="${due(c)?'due':''}">${vd(c.next)}</td>
- <td><button class="p" data-a="compose" data-id="${c.id}" ${!c.email.length||CLOSED.includes(c.st)||c.step>3?'disabled':''}>Soạn email</button> <button data-a="result" data-id="${c.id}">Ghi kết quả</button> <button data-a="edit" data-id="${c.id}">Sửa</button></td></tr>`).join('')}</tbody></table></div>
+ <td><button class="p" data-a="compose" data-id="${c.id}" ${!usable(c).length||CLOSED.includes(c.st)||c.step>3?'disabled':''}>Soạn email</button> <button data-a="result" data-id="${c.id}">Ghi kết quả</button> <button data-a="edit" data-id="${c.id}">Sửa</button></td></tr>`).join('')}</tbody></table></div>
  <div class="pg"><button data-pg="-1" ${ui.pg<2?'disabled':''}>Trước</button><span>${r.length} khách · trang ${ui.pg}/${P}</span><button data-pg="1" ${ui.pg>=P?'disabled':''}>Sau</button></div>`}
 function rMau(){$('#app').innerHTML=`<section class="card"><div class="bar"><h2>Chuỗi 4 email: ${GR[ui.g]}</h2><span class="sp"></span><button class="p" data-a="savetpl">Lưu mẫu</button></div><p class="mut">Chỗ tự điền: {nguoi_nhan} {cong_ty} {nganh} ${xk()?'{quoc_gia} {dia_chi_minh}':'{kcn}'} {ten_em} {cong_ty_minh} {sdt_em} {link_ho_so}. Các lần nhắc cách nhau ${WAIT.join(', ')} ngày.</p>
  ${T4().map((t,i)=>`<div class="tpl"><b>${esc(t.n)}</b><label for="a${i}">Tiêu đề${i?'':' A'}</label><input id="a${i}" value="${esc(t.a)}">${i?'':`<label for="b0">Tiêu đề B (để trống nếu không thử 2 tiêu đề)</label><input id="b0" value="${esc(t.b)}">`}<label for="t${i}">Nội dung</label><textarea id="t${i}" rows="8">${esc(t.t)}</textarea></div>`).join('')}<div class="tpl"><label for="sg">Chữ ký, tự thêm vào cuối mọi email</label><textarea id="sg" rows="7">${esc(xk()?S.signx:S.sign)}</textarea></div></section>`}
@@ -178,7 +179,7 @@ const close=()=>$('#dlg').close(),field=(id,l,v,x='')=>`<div><label for="${id}">
 function fill(s,c){const x=c.g==='xk',m={...S.set,cong_ty:c.name,nguoi_nhan:c.nguoi||(x?'Purchasing Team':'anh/chị'),nganh:c.nganh,kcn:c.kcn,quoc_gia:c.qg,dia_chi_minh:S.set.dia_chi_en};if(x){m.cong_ty_minh=S.set.cong_ty_en;m.sdt_em=S.set.sdt_em.replace(/^0/,'+84 ')}return s.replace(/\{(\w+)\}/g,(a,k)=>k in m&&m[k]?m[k]:a)}
 function pick(g){const n=v=>S.c.filter(c=>c.g===g&&c.v===v).length;return T4(g)[0].b&&n('b')<n('a')?'b':'a'}
 function compose(c){cur=c;const i=c.step,t=T4(c.g)[i],v=i?'a':pick(c.g);
- modal(`<h3>${esc(t.n)}</h3><div class="mut">${esc(c.name)}</div><div class="two"><div><label for="to">Gửi tới</label><select id="to">${c.email.map(e=>`<option>${esc(e)}</option>`).join('')}</select></div>${i||!t.b?`<input type="hidden" id="v" value="${v}">`:`<div><label for="v">Tiêu đề thử nghiệm</label><select id="v"><option value="a">Tiêu đề A</option><option value="b" ${v==='b'?'selected':''}>Tiêu đề B</option></select></div>`}</div>
+ modal(`<h3>${esc(t.n)}</h3><div class="mut">${esc(c.name)}</div><div class="two"><div><label for="to">Gửi tới</label><select id="to">${usable(c).map(e=>`<option value="${esc(e)}">${esc(e)} (${rate(e,c)[1]})</option>`).join('')}</select></div>${i||!t.b?`<input type="hidden" id="v" value="${v}">`:`<div><label for="v">Tiêu đề thử nghiệm</label><select id="v"><option value="a">Tiêu đề A</option><option value="b" ${v==='b'?'selected':''}>Tiêu đề B</option></select></div>`}</div>
  <label for="su">Tiêu đề</label><input id="su" value="${esc(fill(t[v],c))}"><label for="bo">Nội dung</label><textarea id="bo" rows="14">${esc(fill(t.t.trimEnd()+"\n\n"+(c.g==="xk"?S.signx:S.sign).trim(),c))}</textarea><div class="warn" id="w"></div>
  <div class="end"><button data-a="close">Đóng</button><button data-a="copy">Chép nội dung</button><button data-a="gmail">1. Mở trong Gmail</button><button class="p" data-a="marksent">2. Đánh dấu đã gửi</button></div>`);warn()}
 function warn(){if(!$('#w'))return;const m=[...new Set(($('#su').value+$('#bo').value).match(/\{\w+\}/g)||[])],a=[];if(m.length)a.push('Còn chỗ chưa điền: '+m.join(', ')+'. Điền ở Cài đặt hoặc sửa tay.');if(sentToday()>=+S.set.limit)a.push('Đã đủ số email đặt cho hôm nay.');$('#w').textContent=a.join(' ')}
@@ -188,16 +189,28 @@ function table(t){t=t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const h=t.spl
 const mails=s=>[...new Set((String(s).match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).map(x=>x.toLowerCase()))];
 const phonesX=s=>[...new Set(String(s).split(/[,;\/\n·|]+/).map(x=>{const d=x.replace(/\D/g,'');return/^\s*\+/.test(x)?'+'+d:/^00[1-9]/.test(d)?'+'+d.slice(2):d}).filter(x=>x.length>=7&&x.length<=16))];
 const phones=s=>[...new Set(String(s).split(/[,;\/\n·|]+/).map(x=>x.replace(/\D/g,'').replace(/^84(?=\d{9,10}$)/,'0')).map(x=>/^[1-9]\d{8}$/.test(x)?'0'+x:x).filter(x=>x.length>=8&&x.length<=12))];
-const H={name:/^(ten cong ty|cong ty|ten khach.*|ten kh|ten|company.*|buyer( name)?|importer)$/,nguoi:/^(nguoi (nhan|lien he)|lien he|contact( (person|name))?)$/,nganh:/^(nganh.*|linh vuc|industry|products?)$/,kcn:/^(kcn|khu cong nghiep)$/,qg:/^(quoc gia|nuoc|country.*)$/,dc:/^(dia chi.*|address)$/,sdt:/^(sdt.*|so dien thoai.*|dien thoai.*|di dong|so ban|phone.*|tel.*|mobile|whatsapp)$/,email:/^e-?mail.*$/};
+const RN=['Không dùng','Yếu','Tạm','Tốt','Tốt nhất'];
+function rate(e,c){const[l,d='']=e.split('@');
+ if(/\.co\.(cp|gb)$/.test(d)||d.includes('_'))return[0,'sai tên miền'];
+ if(/^hr\d*$|^hr[._-]|[._-]hrl?$|^(tuyendung|recruit)/.test(l))return[0,'nhân sự'];
+ if(c&&c.tm===e||/purchas|procure|muahang|thumua|buyer|sourcing|^pur([._-]|$)/.test(l))return[4,'thu mua'];
+ if(/(^|\.)(vnn\.vn|fpt\.vn)$|^(gmail|yahoo|hotmail)\./.test(d))return[1,'email cũ hoặc miễn phí'];
+ if(/^(cskh|customer|cservice|service|enquir|inquir)/.test(l))return[1,'chăm sóc khách hàng'];
+ if(/sales?($|[._-])|^sales?|^marketing/.test(l))return[1,'phòng bán hàng'];
+ if(/^(info|contact|admin|office|hello)/.test(l))return[2,'hộp thư chung'];
+ return[3,'người hoặc bộ phận cụ thể']}
+const usable=c=>c.email.filter(e=>rate(e,c)[0]>0).sort((a,b)=>rate(b,c)[0]-rate(a,c)[0]);
+const best=c=>Math.max(0,...c.email.map(e=>rate(e,c)[0]));
+const H={note:/^(ghi chu|note)$/,type:/^loai e-?mail$/,name:/^(ten cong ty|cong ty|ten khach.*|ten kh|ten|company.*|buyer( name)?|importer)$/,nguoi:/^(nguoi (nhan|lien he)|lien he|contact( (person|name))?)$/,nganh:/^(nganh.*|linh vuc|industry|products?)$/,kcn:/^(kcn|khu cong nghiep)$/,qg:/^(quoc gia|nuoc|country.*)$/,dc:/^(dia chi.*|address)$/,sdt:/^(sdt.*|so dien thoai.*|dien thoai.*|di dong|so ban|phone.*|tel.*|mobile|whatsapp)$/,email:/^e-?mail.*$/};
 const mk=o=>({id:crypto.randomUUID(),name:'',nguoi:'',nganh:'',kcn:'',qg:'',g:ui.g,dc:'',sdt:[],email:[],note:'',st:'new',step:0,next:'',v:'',...o});
 function doImport(){const gr=$('#ig').value,T=table($('#paste').value),w=$('#w'),hi=T.slice(0,5).findIndex(r=>r.some(x=>H.name.test(norm(x))));
  if(hi<0){w.textContent='Không thấy cột "Tên công ty". Dán cả dòng tiêu đề cột nhé.';return}
  const M={};T[hi].forEach((x,i)=>{for(const k in H)if(H[k].test(norm(x)))(M[k]??=[]).push(i)});
  const g=(r,k)=>(M[k]||[]).map(i=>(r[i]||'').trim()).filter(Boolean).join('\n');
  const by=new Map(S.c.filter(c=>c.g===gr).map(c=>[norm(c.name),c]));let add=0,mg=0;
- const list=T.slice(hi+1).map(r=>({name:(r[M.name[0]]||'').trim(),nguoi:g(r,'nguoi'),nganh:g(r,'nganh'),kcn:g(r,'kcn'),qg:g(r,'qg'),g:gr,dc:g(r,'dc'),sdt:(gr==='xk'?phonesX:phones)(g(r,'sdt')),email:mails(r.join(' '))})).filter(x=>x.name);
+ const list=T.slice(hi+1).map(r=>({name:(r[M.name[0]]||'').trim(),nguoi:g(r,'nguoi'),nganh:g(r,'nganh'),kcn:g(r,'kcn'),qg:g(r,'qg'),g:gr,dc:g(r,'dc'),sdt:(gr==='xk'?phonesX:phones)(g(r,'sdt')),email:mails(M.email?g(r,'email'):r.join(' ')),note:g(r,'note'),tm:/^thu mua/.test(norm(g(r,'type')))?mails(g(r,'email'))[0]||'':''})).filter(x=>x.name);
  if(!list.length){w.textContent='Có tiêu đề cột nhưng không có dòng khách nào.';return}
- change(()=>{for(const x of list){const o=by.get(norm(x.name));if(o){mg++;o.email=[...new Set([...o.email,...x.email])];o.sdt=[...new Set([...o.sdt,...x.sdt])];for(const k of['nguoi','nganh','kcn','qg','dc'])o[k]||=x[k]}else{const c=mk(x);S.c.push(c);by.set(norm(c.name),c);add++}}ui.g=gr;ui.f='all';ui.q=ui.kcn='';ui.pg=1},'x');
+ change(()=>{for(const x of list){const o=by.get(norm(x.name));if(o){mg++;o.email=[...new Set([...o.email,...x.email])];o.sdt=[...new Set([...o.sdt,...x.sdt])];for(const k of['nguoi','nganh','kcn','qg','dc','note','tm'])o[k]||=x[k]}else{const c=mk(x);S.c.push(c);by.set(norm(c.name),c);add++}}ui.g=gr;ui.f='all';ui.q=ui.kcn='';ui.pg=1},'x');
  toast(`${GR[gr]}: thêm ${add} khách mới, gộp ${mg} khách đã có.`,true);close()}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const A={
