@@ -25,6 +25,7 @@ nav{width:196px;padding:12px 8px;flex:none}
 nav button{display:flex;width:100%;justify-content:space-between;border:0;background:none;padding:8px 11px;margin-bottom:2px}
 nav button.on{background:var(--c);color:#fff}
 nav span{font-variant-numeric:tabular-nums;opacity:.75}
+#grp{display:flex;gap:8px;padding:12px 12px 0;flex-wrap:wrap}#grp button{padding:8px 16px;font-size:15px}#grp button.on{background:var(--c2);border-color:var(--c);color:var(--c)}#grp span{font-variant-numeric:tabular-nums;opacity:.7;margin-left:6px}
 .card{background:#fff;border-radius:12px;padding:14px;margin:12px;flex:1;min-width:0;box-shadow:0 1px 4px #0001}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .bar h2{font-size:16px;margin:0}
@@ -63,6 +64,7 @@ textarea{resize:vertical}
 <header><b>✉️ Quản lý email marketing</b>
 <button data-tab="kh">Khách hàng</button><button data-tab="mau">Mẫu email</button><button data-tab="bc">Báo cáo</button>
 <span class="sp"></span><button data-a="settings">Cài đặt</button><button data-a="backup">Sao lưu</button><button data-a="restore">Khôi phục</button></header>
+<div id="grp" role="group" aria-label="Nhóm khách"></div>
 <main id="app"></main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <input type="file" id="fjson" accept=".json" hidden>
@@ -99,10 +101,42 @@ const SIGN=`
 {sdt_em}
 
 Nếu không muốn nhận mail từ em nữa, anh/chị trả lời "dừng" giúp em ạ.`;
-const fresh=()=>({c:[],log:[],tpl:structuredClone(TPL),sign:SIGN,set:{ten_em:'',cong_ty_minh:'',sdt_em:'',link_ho_so:'',limit:15}});
-let S=load(),ui={tab:'kh',f:'all',q:'',kcn:'',pg:1},undo=null,cur=null,tt;
+const GR={vn:'Khách Việt Nam',xk:'Khách xuất khẩu'};
+const TPLX=[
+{n:'Email 1: Giới thiệu (tiếng Anh)',a:'Paper packaging for {cong_ty}',b:'A price to compare for your paper boxes',t:`Dear {nguoi_nhan},
+
+I am {ten_em} at {cong_ty_minh}, a paper box and paper packaging factory in Vietnam.
+
+Do you currently buy paper boxes or cartons from overseas suppliers? If so, please send me a photo or the specifications of one item, with the quantity you need, and I will send you a price to compare.
+
+Our company profile: {link_ho_so}`},
+{n:'Email 2: Nhắc lại (tiếng Anh)',a:'Following up: paper packaging for {cong_ty}',b:'',t:`Dear {nguoi_nhan},
+
+I am writing again in case my last email got buried.
+
+If someone else handles packaging at {cong_ty}, could you please tell me who I should contact?`},
+{n:'Email 3: Mời làm mẫu (tiếng Anh)',a:'A sample box for {cong_ty}',b:'',t:`Dear {nguoi_nhan},
+
+If you are considering another packaging supplier, we can discuss making a sample to your specifications, so you can check the paper and print quality first.
+
+Just reply with the item you have in mind.`},
+{n:'Email 4: Thư cuối (tiếng Anh)',a:'My last email about packaging',b:'',t:`Dear {nguoi_nhan},
+
+I guess packaging is not a priority for you right now, so I will stop writing. If you need a quote later, just reply to this email.`}];
+const SIGNX=`Best regards,
+{ten_em}
+{cong_ty_minh}
+{dia_chi_minh}
+Phone / WhatsApp: {sdt_em}
+
+If you do not want to hear from me again, please reply "stop".`;
+const SET={ten_em:'',cong_ty_minh:'',cong_ty_en:'',dia_chi_en:'',sdt_em:'',link_ho_so:'',limit:15};
+const fresh=()=>up({c:[],log:[],tpl:structuredClone(TPL),sign:SIGN,set:{}});
+function up(o){o.set={...SET,...o.set};if(!Array.isArray(o.tplx)||o.tplx.length!==4)o.tplx=structuredClone(TPLX);o.signx??=SIGNX;for(const c of o.c){c.g=c.g==='xk'?'xk':'vn';c.qg??=''}return o}
+const xk=()=>ui.g==='xk',T4=(g=ui.g)=>g==='xk'?S.tplx:S.tpl,mine=()=>S.c.filter(c=>c.g===ui.g),place=c=>c.g==='xk'?c.qg:c.kcn;
+let ui={g:localStorage.getItem(KEY+'_g')==='xk'?'xk':'vn',tab:'kh',f:'all',q:'',kcn:'',pg:1},undo=null,cur=null,tt,S=load();
 function valid(o){return o&&Array.isArray(o.c)&&Array.isArray(o.log)&&Array.isArray(o.tpl)&&o.tpl.length===4&&o.set}
-function load(){try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o))return o}catch(e){}return fresh()}
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o))return up(o)}catch(e){}return fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Không lưu được, trình duyệt hết chỗ. Hãy bấm Sao lưu ngay.');return false}}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
@@ -114,85 +148,86 @@ const sentToday=()=>S.log.filter(l=>l.k==='sent'&&day(new Date(l.t))===day()).le
 const F={all:['Tất cả',()=>true],new:['Chưa gửi',c=>c.st==='new'],due:['Cần nhắc hôm nay',due],wait:['Chờ trả lời',c=>c.st==='sent'],hot:['Quan tâm',c=>['replied','interest','quote'].includes(c.st)],win:['Chốt đơn',c=>c.st==='win'],off:['Đã dừng',c=>['noneed','bounce','stop'].includes(c.st)],noem:['Thiếu email',c=>!c.email.length]};
 function toast(m,u){const t=$('#toast');t.innerHTML=esc(m)+(u?' <button data-a="undo">Hoàn tác</button>':'');t.style.display='flex';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',7000)}
 function change(fn,msg){undo=JSON.stringify(S);fn();if(save())toast(msg,true);render()}
-function rows(){const q=norm(ui.q);return S.c.filter(c=>F[ui.f][1](c)&&(!ui.kcn||c.kcn===ui.kcn)&&(!q||norm([c.name,c.nganh,c.kcn,c.dc,c.note,c.nguoi,...c.email,...c.sdt].join(' ')).includes(q)))}
-function render(){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));({kh:rKH,mau:rMau,bc:rBC})[ui.tab]()}
+function rows(){const q=norm(ui.q);return mine().filter(c=>F[ui.f][1](c)&&(!ui.kcn||place(c)===ui.kcn)&&(!q||norm([c.name,c.nganh,c.kcn,c.qg,c.dc,c.note,c.nguoi,...c.email,...c.sdt].join(' ')).includes(q)))}
+function render(){$('#grp').innerHTML=Object.entries(GR).map(([k,n])=>`<button data-g="${k}" aria-pressed="${k===ui.g}" class="${k===ui.g?'on':''}">${n}<span>${S.c.filter(c=>c.g===k).length}</span></button>`).join('');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));({kh:rKH,mau:rMau,bc:rBC})[ui.tab]()}
 function rKH(){
- const ks=[...new Set(S.c.map(c=>c.kcn).filter(Boolean))].sort();
- $('#app').innerHTML=`<nav>${Object.entries(F).map(([k,[n,fn]])=>`<button data-f="${k}" class="${ui.f===k?'on':''}">${n}<span>${S.c.filter(fn).length}</span></button>`).join('')}</nav>
- <section class="card"><div class="bar"><h2>${F[ui.f][0]}</h2><span class="mut">Hôm nay đã gửi ${sentToday()}/${esc(S.set.limit)}</span><span class="sp"></span><button class="p" data-a="import">Nhập danh sách</button><button data-a="add">Thêm khách</button><button data-a="csv">Xuất CSV</button></div>
- <div class="bar"><input id="q" aria-label="Tìm kiếm" placeholder="Tìm tên, ngành, địa chỉ, SĐT, email" value="${esc(ui.q)}"><select id="kcn" aria-label="Lọc KCN"><option value="">KCN: tất cả</option>${ks.map(k=>`<option ${k===ui.kcn?'selected':''}>${esc(k)}</option>`).join('')}</select></div><div id="list"></div></section>`;rList()}
+ const ks=[...new Set(mine().map(place).filter(Boolean))].sort();
+ $('#app').innerHTML=`<nav>${Object.entries(F).map(([k,[n,fn]])=>`<button data-f="${k}" class="${ui.f===k?'on':''}">${n}<span>${mine().filter(fn).length}</span></button>`).join('')}</nav>
+ <section class="card"><div class="bar"><h2>${GR[ui.g]}: ${F[ui.f][0]}</h2><span class="mut">Hôm nay cả 2 nhóm đã gửi ${sentToday()}/${esc(S.set.limit)}</span><span class="sp"></span><button class="p" data-a="import">Nhập danh sách</button><button data-a="add">Thêm khách</button><button data-a="csv">Xuất CSV</button></div>
+ <div class="bar"><input id="q" aria-label="Tìm kiếm" placeholder="Tìm tên, ngành, địa chỉ, SĐT, email" value="${esc(ui.q)}"><select id="kcn" aria-label="Lọc ${xk()?'quốc gia':'KCN'}"><option value="">${xk()?'Quốc gia':'KCN'}: tất cả</option>${ks.map(k=>`<option ${k===ui.kcn?'selected':''}>${esc(k)}</option>`).join('')}</select></div><div id="list"></div></section>`;rList()}
 function rList(){
  const r=rows(),P=Math.max(1,Math.ceil(r.length/PER));ui.pg=Math.min(ui.pg,P);
- $('#list').innerHTML=!r.length?`<div class="empty">${S.c.length?'Không có khách nào khớp bộ lọc này.':'Chưa có khách. Bấm <b>Nhập danh sách</b> rồi dán bảng từ Excel, Google Sheets hoặc nút Chép ở mục Beverage.'}</div>`:
- `<div class="wrap"><table><thead><tr><th>STT</th><th>Công ty</th><th>Ngành</th><th>KCN / Địa chỉ</th><th>SĐT</th><th>Trạng thái</th><th>Nhắc tiếp</th><th></th></tr></thead><tbody>${r.slice((ui.pg-1)*PER,ui.pg*PER).map((c,i)=>`<tr><td class="n">${(ui.pg-1)*PER+i+1}</td>
- <td><div class="name">${esc(c.name)}</div><div class="mut">${esc(c.email.join(' · ')||'Chưa có email')}</div>${c.note?`<div class="mut">📝 ${esc(c.note)}</div>`:''}</td><td>${esc(c.nganh)}</td><td>${c.kcn?`<b>${esc(c.kcn)}</b><br>`:''}<span class="mut">${esc(c.dc)}</span></td>
- <td>${c.sdt.map(p=>/^0[35789]\d{8}$/.test(p)?`<a href="https://zalo.me/${p}" target="_blank" rel="noopener">${p} Zalo</a>`:esc(p)).join('<br>')}</td>
+ $('#list').innerHTML=!r.length?`<div class="empty">${mine().length?'Không có khách nào khớp bộ lọc này.':xk()?'Chưa có khách xuất khẩu. Bấm <b>Nhập danh sách</b> rồi dán bảng từ Excel hoặc Google Sheets.':'Chưa có khách Việt Nam. Bấm <b>Nhập danh sách</b> rồi dán bảng từ Excel, Google Sheets hoặc nút Chép ở mục Beverage.'}</div>`:
+ `<div class="wrap"><table><thead><tr><th>STT</th><th>Công ty</th><th>Ngành</th><th>${xk()?'Quốc gia':'KCN'} / Địa chỉ</th><th>SĐT</th><th>Trạng thái</th><th>Nhắc tiếp</th><th></th></tr></thead><tbody>${r.slice((ui.pg-1)*PER,ui.pg*PER).map((c,i)=>`<tr><td class="n">${(ui.pg-1)*PER+i+1}</td>
+ <td><div class="name">${esc(c.name)}</div><div class="mut">${esc(c.email.join(' · ')||'Chưa có email')}</div>${c.note?`<div class="mut">📝 ${esc(c.note)}</div>`:''}</td><td>${esc(c.nganh)}</td><td>${place(c)?`<b>${esc(place(c))}</b><br>`:''}<span class="mut">${esc(c.dc)}</span></td>
+ <td>${c.sdt.map(p=>c.g==='xk'?(p[0]==='+'?`<a href="https://wa.me/${p.slice(1)}" target="_blank" rel="noopener">${p} WhatsApp</a>`:esc(p)):/^0[35789]\d{8}$/.test(p)?`<a href="https://zalo.me/${p}" target="_blank" rel="noopener">${p} Zalo</a>`:esc(p)).join('<br>')}</td>
  <td><span class="tag ${c.st}">${ST[c.st]}</span><div class="mut">${c.step?`Đã gửi ${c.step}/4`:''}</div></td><td class="${due(c)?'due':''}">${vd(c.next)}</td>
  <td><button class="p" data-a="compose" data-id="${c.id}" ${!c.email.length||CLOSED.includes(c.st)||c.step>3?'disabled':''}>Soạn email</button> <button data-a="result" data-id="${c.id}">Ghi kết quả</button> <button data-a="edit" data-id="${c.id}">Sửa</button></td></tr>`).join('')}</tbody></table></div>
  <div class="pg"><button data-pg="-1" ${ui.pg<2?'disabled':''}>Trước</button><span>${r.length} khách · trang ${ui.pg}/${P}</span><button data-pg="1" ${ui.pg>=P?'disabled':''}>Sau</button></div>`}
-function rMau(){$('#app').innerHTML=`<section class="card"><div class="bar"><h2>Chuỗi 4 email</h2><span class="sp"></span><button class="p" data-a="savetpl">Lưu mẫu</button></div><p class="mut">Chỗ tự điền: {nguoi_nhan} {cong_ty} {nganh} {kcn} {ten_em} {cong_ty_minh} {sdt_em} {link_ho_so}. Các lần nhắc cách nhau ${WAIT.join(', ')} ngày.</p>
- ${S.tpl.map((t,i)=>`<div class="tpl"><b>${esc(t.n)}</b><label for="a${i}">Tiêu đề${i?'':' A'}</label><input id="a${i}" value="${esc(t.a)}">${i?'':`<label for="b0">Tiêu đề B (để trống nếu không thử 2 tiêu đề)</label><input id="b0" value="${esc(t.b)}">`}<label for="t${i}">Nội dung</label><textarea id="t${i}" rows="8">${esc(t.t)}</textarea></div>`).join('')}<div class="tpl"><label for="sg">Chữ ký, tự thêm vào cuối mọi email</label><textarea id="sg" rows="7">${esc(S.sign)}</textarea></div></section>`}
+function rMau(){$('#app').innerHTML=`<section class="card"><div class="bar"><h2>Chuỗi 4 email: ${GR[ui.g]}</h2><span class="sp"></span><button class="p" data-a="savetpl">Lưu mẫu</button></div><p class="mut">Chỗ tự điền: {nguoi_nhan} {cong_ty} {nganh} ${xk()?'{quoc_gia} {dia_chi_minh}':'{kcn}'} {ten_em} {cong_ty_minh} {sdt_em} {link_ho_so}. Các lần nhắc cách nhau ${WAIT.join(', ')} ngày.</p>
+ ${T4().map((t,i)=>`<div class="tpl"><b>${esc(t.n)}</b><label for="a${i}">Tiêu đề${i?'':' A'}</label><input id="a${i}" value="${esc(t.a)}">${i?'':`<label for="b0">Tiêu đề B (để trống nếu không thử 2 tiêu đề)</label><input id="b0" value="${esc(t.b)}">`}<label for="t${i}">Nội dung</label><textarea id="t${i}" rows="8">${esc(t.t)}</textarea></div>`).join('')}<div class="tpl"><label for="sg">Chữ ký, tự thêm vào cuối mọi email</label><textarea id="sg" rows="7">${esc(xk()?S.signx:S.sign)}</textarea></div></section>`}
 function rBC(){
- const c=S.c.filter(x=>x.step),n=c.length,rep=c.filter(x=>x.rep).length,b=c.filter(x=>x.bo).length,q=c.filter(x=>x.qt).length,w=c.filter(x=>x.st==='win').length,pc=(a,d)=>d?(a/d*100).toFixed(1).replace('.',',')+'%':'–';
- const lg=[...S.log].reverse().slice(0,200),nm=Object.fromEntries(S.c.map(x=>[x.id,x.name]));
- $('#app').innerHTML=`<section class="card"><div class="bar"><h2>Kết quả gửi email</h2></div><div class="kpi">${[['Khách đã gửi',n],['Tỷ lệ trả lời',pc(rep,n)],['Xin mẫu / báo giá',q],['Chốt đơn',w],['Bị trả về',pc(b,n)]].map(k=>`<div><b>${k[1]}</b>${k[0]}</div>`).join('')}</div>
+ const c=mine().filter(x=>x.step),n=c.length,rep=c.filter(x=>x.rep).length,b=c.filter(x=>x.bo).length,q=c.filter(x=>x.qt).length,w=c.filter(x=>x.st==='win').length,pc=(a,d)=>d?(a/d*100).toFixed(1).replace('.',',')+'%':'–';
+ const gi=Object.fromEntries(S.c.map(x=>[x.id,x.g])),lg=S.log.filter(l=>(gi[l.id]||l.g||'vn')===ui.g).reverse().slice(0,200),nm=Object.fromEntries(S.c.map(x=>[x.id,x.name]));
+ $('#app').innerHTML=`<section class="card"><div class="bar"><h2>Kết quả gửi email: ${GR[ui.g]}</h2></div><div class="kpi">${[['Khách đã gửi',n],['Tỷ lệ trả lời',pc(rep,n)],['Xin mẫu / báo giá',q],['Chốt đơn',w],['Bị trả về',pc(b,n)]].map(k=>`<div><b>${k[1]}</b>${k[0]}</div>`).join('')}</div>
  ${n&&b/n>.03?'<div class="warn">Tỷ lệ bị trả về trên 3%. Nên kiểm tra lại danh sách email trước khi gửi tiếp.</div>':''}
- <h3>So sánh tiêu đề email 1</h3><div class="wrap"><table><thead><tr><th>Tiêu đề</th><th>Đã gửi</th><th>Trả lời</th><th>Tỷ lệ</th></tr></thead><tbody>${['a','b'].filter(v=>S.tpl[0][v]||c.some(x=>x.v===v)).map(v=>{const g=c.filter(x=>x.v===v),r=g.filter(x=>x.rep).length;return`<tr><td>${v.toUpperCase()}. ${esc(S.tpl[0][v])}</td><td>${g.length}</td><td>${r}</td><td>${pc(r,g.length)}</td></tr>`}).join('')}</tbody></table></div>
+ <h3>So sánh tiêu đề email 1</h3><div class="wrap"><table><thead><tr><th>Tiêu đề</th><th>Đã gửi</th><th>Trả lời</th><th>Tỷ lệ</th></tr></thead><tbody>${['a','b'].filter(v=>T4()[0][v]||c.some(x=>x.v===v)).map(v=>{const g=c.filter(x=>x.v===v),r=g.filter(x=>x.rep).length;return`<tr><td>${v.toUpperCase()}. ${esc(T4()[0][v])}</td><td>${g.length}</td><td>${r}</td><td>${pc(r,g.length)}</td></tr>`}).join('')}</tbody></table></div>
  <h3>Lịch sử</h3>${lg.length?`<div class="wrap"><table><thead><tr><th>Thời gian</th><th>Công ty</th><th>Việc</th><th>Ghi chú</th></tr></thead><tbody>${lg.map(l=>`<tr><td>${new Date(l.t).toLocaleString('vi-VN')}</td><td>${esc(nm[l.id]||'(đã xóa)')}</td><td>${l.k==='sent'?`Gửi email ${l.step} tới ${esc(l.to)}`:ST[l.r]}</td><td>${esc(l.k==='sent'?l.sub:l.note)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Chưa gửi email nào.</div>'}</section>`}
 function modal(h){const d=$('#dlg');d.innerHTML=h;if(!d.open)d.showModal()}
 const close=()=>$('#dlg').close(),field=(id,l,v,x='')=>`<div><label for="${id}">${l}</label><input id="${id}" value="${esc(v)}" ${x}></div>`,END=(a,t)=>`<div class="end"><button data-a="close">Đóng</button><button class="p" data-a="${a}">${t}</button></div>`;
-function fill(s,c){const m={cong_ty:c.name,nguoi_nhan:c.nguoi||'anh/chị',nganh:c.nganh,kcn:c.kcn,...S.set};return s.replace(/\{(\w+)\}/g,(a,k)=>k in m&&m[k]?m[k]:a)}
-function pick(){const n=v=>S.c.filter(c=>c.v===v).length;return S.tpl[0].b&&n('b')<n('a')?'b':'a'}
-function compose(c){cur=c;const i=c.step,t=S.tpl[i],v=i?'a':pick();
+function fill(s,c){const x=c.g==='xk',m={...S.set,cong_ty:c.name,nguoi_nhan:c.nguoi||(x?'Purchasing Team':'anh/chị'),nganh:c.nganh,kcn:c.kcn,quoc_gia:c.qg,dia_chi_minh:S.set.dia_chi_en};if(x){m.cong_ty_minh=S.set.cong_ty_en;m.sdt_em=S.set.sdt_em.replace(/^0/,'+84 ')}return s.replace(/\{(\w+)\}/g,(a,k)=>k in m&&m[k]?m[k]:a)}
+function pick(g){const n=v=>S.c.filter(c=>c.g===g&&c.v===v).length;return T4(g)[0].b&&n('b')<n('a')?'b':'a'}
+function compose(c){cur=c;const i=c.step,t=T4(c.g)[i],v=i?'a':pick(c.g);
  modal(`<h3>${esc(t.n)}</h3><div class="mut">${esc(c.name)}</div><div class="two"><div><label for="to">Gửi tới</label><select id="to">${c.email.map(e=>`<option>${esc(e)}</option>`).join('')}</select></div>${i||!t.b?`<input type="hidden" id="v" value="${v}">`:`<div><label for="v">Tiêu đề thử nghiệm</label><select id="v"><option value="a">Tiêu đề A</option><option value="b" ${v==='b'?'selected':''}>Tiêu đề B</option></select></div>`}</div>
- <label for="su">Tiêu đề</label><input id="su" value="${esc(fill(t[v],c))}"><label for="bo">Nội dung</label><textarea id="bo" rows="14">${esc(fill(t.t.trimEnd()+"\n\n"+S.sign.trim(),c))}</textarea><div class="warn" id="w"></div>
+ <label for="su">Tiêu đề</label><input id="su" value="${esc(fill(t[v],c))}"><label for="bo">Nội dung</label><textarea id="bo" rows="14">${esc(fill(t.t.trimEnd()+"\n\n"+(c.g==="xk"?S.signx:S.sign).trim(),c))}</textarea><div class="warn" id="w"></div>
  <div class="end"><button data-a="close">Đóng</button><button data-a="copy">Chép nội dung</button><button data-a="gmail">1. Mở trong Gmail</button><button class="p" data-a="marksent">2. Đánh dấu đã gửi</button></div>`);warn()}
 function warn(){if(!$('#w'))return;const m=[...new Set(($('#su').value+$('#bo').value).match(/\{\w+\}/g)||[])],a=[];if(m.length)a.push('Còn chỗ chưa điền: '+m.join(', ')+'. Điền ở Cài đặt hoặc sửa tay.');if(sentToday()>=+S.set.limit)a.push('Đã đủ số email đặt cho hôm nay.');$('#w').textContent=a.join(' ')}
 function table(t){t=t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const h=t.split('\n')[0],sep=h.includes('\t')?'\t':(h.split(';').length>h.split(',').length?';':','),R=[];let r=[],f='',q=false;
  for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=x}else if(x==='"'&&f==='')q=true;else if(x===sep){r.push(f);f=''}else if(x==='\n'){r.push(f);R.push(r);r=[];f=''}else f+=x}
  r.push(f);R.push(r);return R.filter(r=>r.some(x=>x.trim()))}
 const mails=s=>[...new Set((String(s).match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).map(x=>x.toLowerCase()))];
+const phonesX=s=>[...new Set(String(s).split(/[,;\/\n·|]+/).map(x=>{const d=x.replace(/\D/g,'');return/^\s*\+/.test(x)?'+'+d:/^00[1-9]/.test(d)?'+'+d.slice(2):d}).filter(x=>x.length>=7&&x.length<=16))];
 const phones=s=>[...new Set(String(s).split(/[,;\/\n·|]+/).map(x=>x.replace(/\D/g,'').replace(/^84(?=\d{9,10}$)/,'0')).map(x=>/^[1-9]\d{8}$/.test(x)?'0'+x:x).filter(x=>x.length>=8&&x.length<=12))];
-const H={name:/^(ten cong ty|cong ty|ten khach.*|ten kh|ten|company.*)$/,nguoi:/^(nguoi (nhan|lien he)|lien he|contact)$/,nganh:/^(nganh.*|linh vuc)$/,kcn:/^(kcn|khu cong nghiep)$/,dc:/^(dia chi.*|address)$/,sdt:/^(sdt.*|so dien thoai.*|dien thoai.*|di dong|so ban|phone)$/,email:/^e-?mail.*$/};
-const mk=o=>({id:crypto.randomUUID(),name:'',nguoi:'',nganh:'',kcn:'',dc:'',sdt:[],email:[],note:'',st:'new',step:0,next:'',v:'',...o});
-function doImport(){const T=table($('#paste').value),w=$('#w'),hi=T.slice(0,5).findIndex(r=>r.some(x=>H.name.test(norm(x))));
+const H={name:/^(ten cong ty|cong ty|ten khach.*|ten kh|ten|company.*|buyer( name)?|importer)$/,nguoi:/^(nguoi (nhan|lien he)|lien he|contact( (person|name))?)$/,nganh:/^(nganh.*|linh vuc|industry|products?)$/,kcn:/^(kcn|khu cong nghiep)$/,qg:/^(quoc gia|nuoc|country.*)$/,dc:/^(dia chi.*|address)$/,sdt:/^(sdt.*|so dien thoai.*|dien thoai.*|di dong|so ban|phone.*|tel.*|mobile|whatsapp)$/,email:/^e-?mail.*$/};
+const mk=o=>({id:crypto.randomUUID(),name:'',nguoi:'',nganh:'',kcn:'',qg:'',g:ui.g,dc:'',sdt:[],email:[],note:'',st:'new',step:0,next:'',v:'',...o});
+function doImport(){const gr=$('#ig').value,T=table($('#paste').value),w=$('#w'),hi=T.slice(0,5).findIndex(r=>r.some(x=>H.name.test(norm(x))));
  if(hi<0){w.textContent='Không thấy cột "Tên công ty". Dán cả dòng tiêu đề cột nhé.';return}
  const M={};T[hi].forEach((x,i)=>{for(const k in H)if(H[k].test(norm(x)))(M[k]??=[]).push(i)});
  const g=(r,k)=>(M[k]||[]).map(i=>(r[i]||'').trim()).filter(Boolean).join('\n');
- const by=new Map(S.c.map(c=>[norm(c.name),c]));let add=0,up=0;
- const list=T.slice(hi+1).map(r=>({name:(r[M.name[0]]||'').trim(),nguoi:g(r,'nguoi'),nganh:g(r,'nganh'),kcn:g(r,'kcn'),dc:g(r,'dc'),sdt:phones(g(r,'sdt')),email:mails(r.join(' '))})).filter(x=>x.name);
+ const by=new Map(S.c.filter(c=>c.g===gr).map(c=>[norm(c.name),c]));let add=0,mg=0;
+ const list=T.slice(hi+1).map(r=>({name:(r[M.name[0]]||'').trim(),nguoi:g(r,'nguoi'),nganh:g(r,'nganh'),kcn:g(r,'kcn'),qg:g(r,'qg'),g:gr,dc:g(r,'dc'),sdt:(gr==='xk'?phonesX:phones)(g(r,'sdt')),email:mails(r.join(' '))})).filter(x=>x.name);
  if(!list.length){w.textContent='Có tiêu đề cột nhưng không có dòng khách nào.';return}
- change(()=>{for(const x of list){const o=by.get(norm(x.name));if(o){up++;o.email=[...new Set([...o.email,...x.email])];o.sdt=[...new Set([...o.sdt,...x.sdt])];for(const k of['nguoi','nganh','kcn','dc'])o[k]||=x[k]}else{const c=mk(x);S.c.push(c);by.set(norm(c.name),c);add++}}},'x');
- toast(`Thêm ${add} khách mới, gộp ${up} khách đã có.`,true);close()}
+ change(()=>{for(const x of list){const o=by.get(norm(x.name));if(o){mg++;o.email=[...new Set([...o.email,...x.email])];o.sdt=[...new Set([...o.sdt,...x.sdt])];for(const k of['nguoi','nganh','kcn','qg','dc'])o[k]||=x[k]}else{const c=mk(x);S.c.push(c);by.set(norm(c.name),c);add++}}ui.g=gr;ui.f='all';ui.q=ui.kcn='';ui.pg=1},'x');
+ toast(`${GR[gr]}: thêm ${add} khách mới, gộp ${mg} khách đã có.`,true);close()}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const A={
  close,undo(){if(undo){S=JSON.parse(undo);undo=null;save();$('#toast').style.display='none';render()}},
- import(){modal(`<h3>Nhập danh sách khách</h3><p class="mut">Dán bảng kèm dòng tiêu đề, hoặc chọn file CSV. Cần có cột Tên công ty. Khách trùng tên sẽ được gộp.</p><input type="file" id="fcsv" accept=".csv,.txt,.tsv" aria-label="Chọn file CSV"><label for="paste">Dán bảng vào đây</label><textarea id="paste" rows="10"></textarea><div class="warn" id="w"></div>${END('doimport','Nhập')}`)},
+ import(){modal(`<h3>Nhập danh sách khách</h3><p class="mut">Dán bảng kèm dòng tiêu đề, hoặc chọn file CSV. Cần có cột Tên công ty. Khách trùng tên trong cùng nhóm sẽ được gộp.</p><label for="ig">Nhập vào nhóm</label><select id="ig">${Object.entries(GR).map(([k,n])=>`<option value="${k}" ${k===ui.g?'selected':''}>${n}</option>`).join('')}</select><input type="file" id="fcsv" accept=".csv,.txt,.tsv" aria-label="Chọn file CSV"><label for="paste">Dán bảng vào đây</label><textarea id="paste" rows="10"></textarea><div class="warn" id="w"></div>${END('doimport','Nhập')}`)},
  doimport:doImport,
  add(){A.edit(mk({}))},
- edit(c){cur=c;const isNew=!S.c.includes(c);modal(`<h3>${isNew?'Thêm khách':'Sửa khách'}</h3>${field('e_name','Tên công ty',c.name)}<div class="two">${field('e_nguoi','Người nhận (vd: chị Linh)',c.nguoi)}${field('e_email','Email (cách nhau dấu phẩy)',c.email.join(', '))}${field('e_sdt','SĐT (cách nhau dấu phẩy)',c.sdt.join(', '))}${field('e_nganh','Ngành',c.nganh)}${field('e_kcn','KCN',c.kcn)}${field('e_dc','Địa chỉ',c.dc)}</div>${field('e_note','Ghi chú',c.note)}<div class="warn" id="w"></div><div class="end">${isNew?'':'<button data-a="del">Xóa khách</button>'}<button data-a="close">Đóng</button><button class="p" data-a="saveedit">Lưu</button></div>`)},
- saveedit(){const v=k=>$('#e_'+k).value.trim();if(!v('name')){$('#w').textContent='Nhập tên công ty.';return}const o={name:v('name'),nguoi:v('nguoi'),email:mails(v('email')),sdt:phones(v('sdt')),nganh:v('nganh'),kcn:v('kcn'),dc:v('dc'),note:v('note')};const c=cur;change(()=>{if(c.st==="bounce"&&o.email.join()!==c.email.join()){c.st="new";c.step=0;c.next=""}Object.assign(c,o);if(!S.c.includes(c))S.c.push(c)},'Đã lưu khách.');close()},
+ edit(c){cur=c;const isNew=!S.c.includes(c);modal(`<h3>${isNew?'Thêm khách':'Sửa khách'}</h3><label for="e_g">Nhóm khách</label><select id="e_g">${Object.entries(GR).map(([k,n])=>`<option value="${k}" ${k===c.g?'selected':''}>${n}</option>`).join('')}</select>${field('e_name','Tên công ty',c.name)}<div class="two">${field('e_nguoi','Người nhận (vd: chị Linh)',c.nguoi)}${field('e_email','Email (cách nhau dấu phẩy)',c.email.join(', '))}${field('e_sdt','SĐT (cách nhau dấu phẩy)',c.sdt.join(', '))}${field('e_nganh','Ngành',c.nganh)}${field('e_kcn','KCN (khách Việt Nam)',c.kcn)}${field('e_qg','Quốc gia (khách xuất khẩu)',c.qg)}${field('e_dc','Địa chỉ',c.dc)}</div>${field('e_note','Ghi chú',c.note)}<div class="warn" id="w"></div><div class="end">${isNew?'':'<button data-a="del">Xóa khách</button>'}<button data-a="close">Đóng</button><button class="p" data-a="saveedit">Lưu</button></div>`)},
+ saveedit(){const v=k=>$('#e_'+k).value.trim();if(!v('name')){$('#w').textContent='Nhập tên công ty.';return}const o={g:v('g'),qg:v('qg'),name:v('name'),nguoi:v('nguoi'),email:mails(v('email')),sdt:(v('g')==='xk'?phonesX:phones)(v('sdt')),nganh:v('nganh'),kcn:v('kcn'),dc:v('dc'),note:v('note')};const c=cur;change(()=>{if(c.st==="bounce"&&o.email.join()!==c.email.join()){c.st="new";c.step=0;c.next=""}Object.assign(c,o);if(!S.c.includes(c))S.c.push(c)},'Đã lưu khách.');close()},
  del(){const id=cur.id;change(()=>{S.c=S.c.filter(c=>c.id!==id)},'Đã xóa khách.');close()},
  compose,
  gmail(){window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent($('#to').value)+'&su='+encodeURIComponent($('#su').value)+'&body='+encodeURIComponent($('#bo').value),'_blank','noopener')},
  async copy(){try{await navigator.clipboard.writeText($('#su').value+'\n\n'+$('#bo').value);toast('Đã chép tiêu đề và nội dung.')}catch(e){toast('Trình duyệt không cho chép. Bôi đen rồi chép tay.')}},
- marksent(){const c=cur,to=$('#to').value,sub=$('#su').value,v=$('#v').value;change(()=>{if(!c.step)c.v=v;c.step++;if(c.st==='new')c.st='sent';c.next=c.step<4?plus(WAIT[c.step-1]):'';S.log.push({t:Date.now(),id:c.id,k:'sent',step:c.step,to,sub})},'Đã ghi nhận email '+(c.step+1)+'.');close()},
+ marksent(){const c=cur,to=$('#to').value,sub=$('#su').value,v=$('#v').value;change(()=>{if(!c.step)c.v=v;c.step++;if(c.st==='new')c.st='sent';c.next=c.step<4?plus(WAIT[c.step-1]):'';S.log.push({t:Date.now(),id:c.id,g:c.g,k:'sent',step:c.step,to,sub})},'Đã ghi nhận email '+(c.step+1)+'.');close()},
  result(c){cur=c;modal(`<h3>Ghi kết quả</h3><div class="mut">${esc(c.name)}</div><label for="r">Kết quả</label><select id="r">${Object.entries(ST).slice(2).map(([k,n])=>`<option value="${k}" ${k===c.st?'selected':''}>${n}</option>`).join('')}</select><label for="rn">Ghi chú</label><textarea id="rn" rows="3">${esc(c.note)}</textarea><label for="rd">Hẹn liên hệ lại (không bắt buộc)</label><input type="date" id="rd">${END('saveresult','Lưu')}`)},
- saveresult(){const c=cur,r=$('#r').value,note=$('#rn').value.trim(),d=$('#rd').value;change(()=>{c.st=r;c.note=note;c.next=CLOSED.includes(r)?'':d;if(REPLY.includes(r))c.rep=1;if(r==='bounce')c.bo=1;if(r==='quote')c.qt=1;S.log.push({t:Date.now(),id:c.id,k:'res',r,note})},'Đã ghi kết quả.');close()},
- settings(){const s=S.set;modal(`<h3>Cài đặt</h3><div class="two">${field('s_ten_em','Tên người gửi',s.ten_em)}${field('s_cong_ty_minh','Công ty mình',s.cong_ty_minh)}${field('s_sdt_em','SĐT / Zalo',s.sdt_em)}${field('s_limit','Số email tối đa mỗi ngày',s.limit,'type="number" min="1"')}</div>${field('s_link_ho_so','Link hồ sơ xưởng (Google Drive)',s.link_ho_so)}${END('saveset','Lưu')}`)},
- saveset(){change(()=>{for(const k of['ten_em','cong_ty_minh','sdt_em','link_ho_so'])S.set[k]=$('#s_'+k).value.trim();S.set.limit=Math.max(1,parseInt($('#s_limit').value)||15)},'Đã lưu cài đặt.');close()},
- savetpl(){change(()=>{S.tpl.forEach((t,i)=>{t.a=$('#a'+i).value.trim();t.t=$('#t'+i).value});S.tpl[0].b=$('#b0').value.trim();S.sign=$('#sg').value},'Đã lưu mẫu.')},
- csv(){const q=x=>{x=String(x??'');if(/^[=+@-]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'};dl('khach-email-'+day()+'.csv','\uFEFF'+[['Tên công ty','Người nhận','Email','SĐT','Ngành','KCN','Địa chỉ','Trạng thái','Số lần gửi','Nhắc tiếp','Ghi chú'],...rows().map(c=>[c.name,c.nguoi,c.email.join(', '),c.sdt.join(', '),c.nganh,c.kcn,c.dc,ST[c.st],c.step,vd(c.next),c.note])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')},
+ saveresult(){const c=cur,r=$('#r').value,note=$('#rn').value.trim(),d=$('#rd').value;change(()=>{c.st=r;c.note=note;c.next=CLOSED.includes(r)?'':d;if(REPLY.includes(r))c.rep=1;if(r==='bounce')c.bo=1;if(r==='quote')c.qt=1;S.log.push({t:Date.now(),id:c.id,g:c.g,k:'res',r,note})},'Đã ghi kết quả.');close()},
+ settings(){const s=S.set;modal(`<h3>Cài đặt</h3><div class="two">${field('s_ten_em','Tên người gửi',s.ten_em)}${field('s_cong_ty_minh','Công ty mình (tiếng Việt)',s.cong_ty_minh)}${field('s_cong_ty_en','Công ty mình (tiếng Anh)',s.cong_ty_en)}${field('s_sdt_em','SĐT / Zalo',s.sdt_em)}${field('s_limit','Số email tối đa mỗi ngày',s.limit,'type="number" min="1"')}</div>${field('s_dia_chi_en','Địa chỉ công ty (tiếng Anh, dùng cho khách xuất khẩu)',s.dia_chi_en)}${field('s_link_ho_so','Link hồ sơ xưởng (Google Drive)',s.link_ho_so)}${END('saveset','Lưu')}`)},
+ saveset(){change(()=>{for(const k of['ten_em','cong_ty_minh','cong_ty_en','dia_chi_en','sdt_em','link_ho_so'])S.set[k]=$('#s_'+k).value.trim();S.set.limit=Math.max(1,parseInt($('#s_limit').value)||15)},'Đã lưu cài đặt.');close()},
+ savetpl(){change(()=>{T4().forEach((t,i)=>{t.a=$('#a'+i).value.trim();t.t=$('#t'+i).value});T4()[0].b=$('#b0').value.trim();S[xk()?'signx':'sign']=$('#sg').value},'Đã lưu mẫu.')},
+ csv(){const q=x=>{x=String(x??'');if(/^[=+@-]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'};dl((xk()?'khach-xuat-khau-':'khach-viet-nam-')+day()+'.csv','\uFEFF'+[['Tên công ty','Người nhận','Email','SĐT','Ngành','KCN','Quốc gia','Địa chỉ','Trạng thái','Số lần gửi','Nhắc tiếp','Ghi chú'],...rows().map(c=>[c.name,c.nguoi,c.email.join(', '),c.sdt.join(', '),c.nganh,c.kcn,c.qg,c.dc,ST[c.st],c.step,vd(c.next),c.note])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')},
  backup(){dl('sao-luu-email-'+day()+'.json',JSON.stringify(S),'application/json')},
  restore(){$('#fjson').click()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.tab){ui.tab=d.tab;render()}else if(d.f){ui.f=d.f;ui.pg=1;render()}else if(d.pg){ui.pg+=+d.pg;rList()}else if(d.a)A[d.a](d.id?S.c.find(c=>c.id===d.id):undefined)});
+ if(d.g){ui.g=d.g;ui.f='all';ui.q=ui.kcn='';ui.pg=1;try{localStorage.setItem(KEY+'_g',ui.g)}catch(x){}render()}else if(d.tab){ui.tab=d.tab;render()}else if(d.f){ui.f=d.f;ui.pg=1;render()}else if(d.pg){ui.pg+=+d.pg;rList()}else if(d.a)A[d.a](d.id?S.c.find(c=>c.id===d.id):undefined)});
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;ui.pg=1;rList()}if(['su','bo'].includes(e.target.id))warn()});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='kcn'){ui.kcn=t.value;ui.pg=1;rList()}
- if(t.id==='v'){$('#su').value=fill(S.tpl[0][t.value],cur);warn()}
+ if(t.id==='v'){$('#su').value=fill(T4(cur.g)[0][t.value],cur);warn()}
  if(t.id==='fcsv'&&t.files[0])$('#paste').value=await t.files[0].text();
- if(t.id==='fjson'&&t.files[0]){try{const o=JSON.parse(await t.files[0].text());if(!valid(o))throw 0;change(()=>{S=o},'Đã khôi phục '+o.c.length+' khách.')}catch(x){toast('File này không phải bản sao lưu của trang.')}t.value=''}});
+ if(t.id==='fjson'&&t.files[0]){try{const o=JSON.parse(await t.files[0].text());if(!valid(o))throw 0;change(()=>{S=up(o)},'Đã khôi phục '+o.c.length+' khách.')}catch(x){toast('File này không phải bản sao lưu của trang.')}t.value=''}});
 addEventListener('storage',e=>{if(e.key===KEY&&!$('#dlg').open){S=load();render()}});
 render();
 </script>
