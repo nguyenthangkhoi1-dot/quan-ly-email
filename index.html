@@ -154,7 +154,7 @@ function render(){$('#grp').innerHTML=Object.entries(GR).map(([k,n])=>`<button d
 function rKH(){
  const ks=[...new Set(mine().map(place).filter(Boolean))].sort();
  $('#app').innerHTML=`<nav>${Object.entries(F).map(([k,[n,fn]])=>`<button data-f="${k}" class="${ui.f===k?'on':''}">${n}<span>${mine().filter(fn).length}</span></button>`).join('')}</nav>
- <section class="card"><div class="bar"><h2>${GR[ui.g]}: ${F[ui.f][0]}</h2><span class="mut">Hôm nay cả 2 nhóm đã gửi ${sentToday()}/${esc(S.set.limit)}</span><span class="sp"></span><button class="p" data-a="import">Nhập danh sách</button><button data-a="add">Thêm khách</button><button data-a="csv">Xuất CSV</button>${S.set.gas_url?'<button data-a="opens">Cập nhật lượt mở</button>':''}</div>
+ <section class="card"><div class="bar"><h2>${GR[ui.g]}: ${F[ui.f][0]}</h2><span class="mut">Hôm nay cả 2 nhóm đã gửi ${sentToday()}/${esc(S.set.limit)}</span><span class="sp"></span><button class="p" data-a="import">Nhập danh sách</button><button data-a="add">Thêm khách</button><button data-a="csv">Xuất CSV</button>${S.set.gas_url?'<button data-a="opens">Cập nhật lượt mở / trả về</button>':''}</div>
  <div class="bar"><input id="q" aria-label="Tìm kiếm" placeholder="Tìm tên, ngành, địa chỉ, SĐT, email" value="${esc(ui.q)}"><select id="kcn" aria-label="Lọc ${xk()?'quốc gia':'KCN'}"><option value="">${xk()?'Quốc gia':'KCN'}: tất cả</option>${ks.map(k=>`<option ${k===ui.kcn?'selected':''}>${esc(k)}</option>`).join('')}</select></div><div id="list"></div></section>`;rList()}
 function rList(){
  const r=rows(),P=Math.max(1,Math.ceil(r.length/PER));ui.pg=Math.min(ui.pg,P);
@@ -220,8 +220,16 @@ async function syncOpens(say){if(!S.set.gas_url||!S.set.gas_key)return;
  try{const res=await (await fetch(S.set.gas_url,{method:'POST',body:JSON.stringify({key:S.set.gas_key,action:'opens'})})).json();
   if(!res.ok||!res.opens)throw new Error(res.error||'Script chưa hỗ trợ đo mở thư');
   for(const l of S.log)if(l.mid&&res.opens[l.mid])l.op=res.opens[l.mid];
-  save();if(!$('#dlg').open)render();if(say)toast('Đã cập nhật lượt mở.')}
+  const b=await (await fetch(S.set.gas_url,{method:'POST',body:JSON.stringify({key:S.set.gas_key,action:'bounces'})})).json();
+  const n=b.ok&&b.bounces?markBounces(b.bounces):0;
+  save();if(!$('#dlg').open)render();if(say||n)toast('Đã cập nhật lượt mở.'+(n?' Có '+n+' email bị trả về.':''))}
  catch(e){if(say)toast('Chưa lấy được lượt mở: '+e.message)}}
+// Đánh dấu khách có thư bị trả về; mỗi lần gửi chỉ xử lý một lần để sửa email xong không bị đánh dấu lại
+function markBounces(list){let n=0;
+ for(const b of list){const l=S.log.filter(x=>x.k==='sent'&&x.mid&&!x.bn&&String(x.to).toLowerCase()===b.to&&x.t<b.t+60000).pop();if(!l)continue;l.bn=1;
+  const c=S.c.find(x=>x.id===l.id);if(!c||c.st!=='sent')continue;
+  c.st='bounce';c.bo=1;c.next='';S.log.push({t:b.t,id:c.id,g:c.g,k:'res',r:'bounce',note:'Tự phát hiện: '+b.to});n++}
+ return n}
 function record(c,to,sub,v,mid){change(()=>{if(!c.step)c.v=v;c.step++;c.dr=null;if(c.st==='new')c.st='sent';c.next=c.step<4?plus(WAIT[c.step-1]):'';S.log.push({t:Date.now(),id:c.id,g:c.g,k:'sent',step:c.step,to,sub,mid})},'Đã ghi nhận email '+(c.step+1)+'.');close()}
 const A={
  close,undo(){if(undo){S=JSON.parse(undo);undo=null;save();$('#toast').style.display='none';render()}},

@@ -12,6 +12,7 @@ function doPost(e) {
     const key = (props.getProperty('KEY') || '').trim();
     if (key.length < 20 || d.key !== key) return out({ok: false, error: 'Sai khóa bí mật'});
     if (d.action === 'opens') return out({ok: true, opens: opens_(props)});
+    if (d.action === 'bounces') return out({ok: true, bounces: bounces_()});
     if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(d.to || '')) return out({ok: false, error: 'Địa chỉ email không hợp lệ'});
     if (!d.subject || !d.body) return out({ok: false, error: 'Thiếu tiêu đề hoặc nội dung'});
     const sig = signature_();
@@ -72,6 +73,24 @@ function signature_() {
 
 function html_(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/https?:\/\/[^\s]+/g, u => '<a href="' + u.replace(/"/g, '%22') + '">' + u + '</a>')
+    .replace(/https?:\/\/[^\s]+/g, u => '<a href="' + u.replace(/"/g, '%22') + '">' + label_(t, u) + '</a>')
     .replace(/\n/g, '<br>');
+}
+
+// Link portfolio tren Drive hien thanh chu cho gon
+function label_(t, u) {
+  if (u.indexOf('drive.google.com/file/') < 0) return u;
+  return t.indexOf('Chào') === 0 ? 'Hồ sơ xưởng (PDF)' : 'Company profile (PDF)';
+}
+
+// Thu bi tra ve trong 30 ngay gan day (sai dia chi, may chu tu choi)
+function bounces_() {
+  const res = [];
+  GmailApp.search('from:(mailer-daemon OR postmaster) newer_than:30d', 0, 100).forEach(th => th.getMessages().forEach(m => {
+    if (!/mailer-daemon|postmaster/i.test(m.getFrom()) || /delay|trì hoãn|chậm/i.test(m.getSubject())) return;
+    const h = m.getHeader('X-Failed-Recipients');
+    const list = h ? h.split(',') : (m.getPlainBody().match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) || []);
+    list.forEach(a => res.push({to: a.trim().toLowerCase(), t: m.getDate().getTime()}));
+  }));
+  return res;
 }
