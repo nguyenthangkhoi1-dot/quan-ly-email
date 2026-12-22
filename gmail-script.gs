@@ -1,26 +1,77 @@
-// Script gui email cho trang Quan ly email. Chay trong tai khoan tuonglongpack@gmail.com (script.google.com).
-const KEY = 'DAN_KHOA_O_DAY';   // dan khoa bi mat lay trong muc Cai dat cua trang
-const LIMIT = 50;               // so email toi da moi ngay
+// Script gui email cho trang Quan ly email. Chay trong tai khoan tuonglongpack@gmail.com.
+// Khoa bi mat: Cai dat du an (banh rang) > Thuoc tinh tap lenh > them KEY = khoa lay trong muc Cai dat cua trang.
+// Can them dich vu: Dich vu (+) > Gmail API (de lay chu ky Gmail).
+const LIMIT = 50; // so email toi da moi ngay
 
 function doPost(e) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   const lock = LockService.getScriptLock();
   try {
     const d = JSON.parse(e.postData.contents);
-    if (KEY.length < 20 || d.key !== KEY) return out({ok: false, error: 'Sai khóa bí mật'});
+    const props = PropertiesService.getScriptProperties();
+    const key = (props.getProperty('KEY') || '').trim();
+    if (key.length < 20 || d.key !== key) return out({ok: false, error: 'Sai khóa bí mật'});
+    if (d.action === 'opens') return out({ok: true, opens: opens_(props)});
     if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(d.to || '')) return out({ok: false, error: 'Địa chỉ email không hợp lệ'});
     if (!d.subject || !d.body) return out({ok: false, error: 'Thiếu tiêu đề hoặc nội dung'});
+    const sig = signature_();
+    if (!sig) return out({ok: false, error: 'Gmail chưa có chữ ký mặc định'});
     lock.waitLock(20000);
-    const props = PropertiesService.getScriptProperties();
     const day = 'sent_' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
     const n = Number(props.getProperty(day) || 0);
     if (n >= LIMIT) return out({ok: false, error: 'Đã đủ số email trong ngày'});
-    GmailApp.sendEmail(d.to, d.subject, d.body, {name: 'Tuong Long Packaging'});
+    // anh an 1x1 de ghi nhan luc khach mo thu
+    const id = Utilities.getUuid();
+    const track = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(d.self || '');
+    const pixel = track ? '<img src="' + d.self + '?o=' + id + '" width="1" height="1" alt="">' : '';
+    if (track) props.setProperty('o_' + id, JSON.stringify({f: 0, n: 0}));
+    GmailApp.sendEmail(d.to, d.subject, d.body, {name: 'Tuong Long Packaging', htmlBody: html_(d.body) + '<br><br>--<br>' + sig + pixel});
     props.setProperty(day, String(n + 1));
-    return out({ok: true});
+    return out({ok: true, id: track ? id : ''});
   } catch (x) {
     return out({ok: false, error: String(x)});
   } finally {
     lock.releaseLock();
   }
+}
+
+// Anh trong thu goi vao day khi khach mo thu. Chi ghi cho ma da gui.
+function doGet(e) {
+  const id = (e && e.parameter && e.parameter.o) || '';
+  if (/^[0-9a-f-]{36}$/.test(id)) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const props = PropertiesService.getScriptProperties();
+      const v = props.getProperty('o_' + id);
+      if (v) {
+        const o = JSON.parse(v);
+        if (!o.f) o.f = Date.now();
+        o.n++;
+        props.setProperty('o_' + id, JSON.stringify(o));
+      }
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  return ContentService.createTextOutput('');
+}
+
+function opens_(props) {
+  const all = props.getProperties(), res = {};
+  for (const k in all) if (k.indexOf('o_') === 0) res[k.slice(2)] = JSON.parse(all[k]);
+  return res;
+}
+
+// Chu ky HTML dang cai trong Gmail
+function signature_() {
+  const list = Gmail.Users.Settings.SendAs.list('me').sendAs || [];
+  const s = list.filter(a => a.isDefault)[0] || list[0];
+  return s && s.signature;
+}
+
+function html_(t) {
+  return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/https?:\/\/[^\s]+/g, u => '<a href="' + u.replace(/"/g, '%22') + '">' + u + '</a>')
+    .replace(/\n/g, '<br>');
 }

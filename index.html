@@ -154,13 +154,13 @@ function render(){$('#grp').innerHTML=Object.entries(GR).map(([k,n])=>`<button d
 function rKH(){
  const ks=[...new Set(mine().map(place).filter(Boolean))].sort();
  $('#app').innerHTML=`<nav>${Object.entries(F).map(([k,[n,fn]])=>`<button data-f="${k}" class="${ui.f===k?'on':''}">${n}<span>${mine().filter(fn).length}</span></button>`).join('')}</nav>
- <section class="card"><div class="bar"><h2>${GR[ui.g]}: ${F[ui.f][0]}</h2><span class="mut">Hôm nay cả 2 nhóm đã gửi ${sentToday()}/${esc(S.set.limit)}</span><span class="sp"></span><button class="p" data-a="import">Nhập danh sách</button><button data-a="add">Thêm khách</button><button data-a="csv">Xuất CSV</button></div>
+ <section class="card"><div class="bar"><h2>${GR[ui.g]}: ${F[ui.f][0]}</h2><span class="mut">Hôm nay cả 2 nhóm đã gửi ${sentToday()}/${esc(S.set.limit)}</span><span class="sp"></span><button class="p" data-a="import">Nhập danh sách</button><button data-a="add">Thêm khách</button><button data-a="csv">Xuất CSV</button>${S.set.gas_url?'<button data-a="opens">Cập nhật lượt mở</button>':''}</div>
  <div class="bar"><input id="q" aria-label="Tìm kiếm" placeholder="Tìm tên, ngành, địa chỉ, SĐT, email" value="${esc(ui.q)}"><select id="kcn" aria-label="Lọc ${xk()?'quốc gia':'KCN'}"><option value="">${xk()?'Quốc gia':'KCN'}: tất cả</option>${ks.map(k=>`<option ${k===ui.kcn?'selected':''}>${esc(k)}</option>`).join('')}</select></div><div id="list"></div></section>`;rList()}
 function rList(){
  const r=rows(),P=Math.max(1,Math.ceil(r.length/PER));ui.pg=Math.min(ui.pg,P);
  $('#list').innerHTML=!r.length?`<div class="empty">${mine().length?'Không có khách nào khớp bộ lọc này.':xk()?'Chưa có khách xuất khẩu. Bấm <b>Nhập danh sách</b> rồi dán bảng từ Excel hoặc Google Sheets.':'Chưa có khách Việt Nam. Bấm <b>Nhập danh sách</b> rồi dán bảng từ Excel, Google Sheets hoặc nút Chép ở mục Beverage.'}</div>`:
  `<div class="wrap"><table><thead><tr><th>STT</th><th>Công ty</th><th>Ngành</th><th>${xk()?'Quốc gia':'KCN'} / Địa chỉ</th><th>SĐT</th><th>Trạng thái</th><th>Nhắc tiếp</th><th></th></tr></thead><tbody>${r.slice((ui.pg-1)*PER,ui.pg*PER).map((c,i)=>`<tr><td class="n">${(ui.pg-1)*PER+i+1}</td>
- <td><div class="name">${esc(c.name)}</div><div class="mut">${c.email.length?[...c.email].sort((a,b)=>rate(b,c)[0]-rate(a,c)[0]).map(e=>{const[n,w]=rate(e,c);return`${esc(e)} <span class="tag r${n}" title="${w}">${RN[n]}: ${w}</span>`}).join('<br>'):'Chưa có email'}</div>${c.note?`<div class="mut">📝 ${esc(c.note)}</div>`:''}${c.dr?'<div><span class="tag replied">Có nháp</span></div>':''}</td><td>${esc(c.nganh)}</td><td>${place(c)?`<b>${esc(place(c))}</b><br>`:''}<span class="mut">${esc(c.dc)}</span></td>
+ <td><div class="name">${esc(c.name)}</div><div class="mut">${c.email.length?[...c.email].sort((a,b)=>rate(b,c)[0]-rate(a,c)[0]).map(e=>{const[n,w]=rate(e,c);return`${esc(e)} <span class="tag r${n}" title="${w}">${RN[n]}: ${w}</span>`}).join('<br>'):'Chưa có email'}</div>${c.note?`<div class="mut">📝 ${esc(c.note)}</div>`:''}${c.dr?'<div><span class="tag replied">Có nháp</span></div>':''}${openTag(c)}</td><td>${esc(c.nganh)}</td><td>${place(c)?`<b>${esc(place(c))}</b><br>`:''}<span class="mut">${esc(c.dc)}</span></td>
  <td>${c.sdt.map(p=>c.g==='xk'?(p[0]==='+'?`<a href="https://wa.me/${p.slice(1)}" target="_blank" rel="noopener">${p} WhatsApp</a>`:esc(p)):/^0[35789]\d{8}$/.test(p)?`<a href="https://zalo.me/${p}" target="_blank" rel="noopener">${p} Zalo</a>`:esc(p)).join('<br>')}</td>
  <td><span class="tag ${c.st}">${ST[c.st]}</span><div class="mut">${c.step?`Đã gửi ${c.step}/4`:''}</div></td><td class="${due(c)?'due':''}">${vd(c.next)}</td>
  <td><button class="p" data-a="compose" data-id="${c.id}" ${!usable(c).length||CLOSED.includes(c.st)||c.step>3?'disabled':''}>Soạn email</button> <button data-a="result" data-id="${c.id}">Ghi kết quả</button> <button data-a="edit" data-id="${c.id}">Sửa</button></td></tr>`).join('')}</tbody></table></div>
@@ -213,7 +213,16 @@ function doImport(){const gr=$('#ig').value,T=table($('#paste').value),w=$('#w')
  change(()=>{for(const x of list){const o=by.get(norm(x.name));if(o){mg++;o.email=[...new Set([...o.email,...x.email])];o.sdt=[...new Set([...o.sdt,...x.sdt])];for(const k of['nguoi','nganh','kcn','qg','dc','note','tm'])o[k]||=x[k]}else{const c=mk(x);S.c.push(c);by.set(norm(c.name),c);add++}}ui.g=gr;ui.f='all';ui.q=ui.kcn='';ui.pg=1},'x');
  toast(`${GR[gr]}: thêm ${add} khách mới, gộp ${mg} khách đã có.`,true);close()}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function record(c,to,sub,v){change(()=>{if(!c.step)c.v=v;c.step++;c.dr=null;if(c.st==='new')c.st='sent';c.next=c.step<4?plus(WAIT[c.step-1]):'';S.log.push({t:Date.now(),id:c.id,g:c.g,k:'sent',step:c.step,to,sub})},'Đã ghi nhận email '+(c.step+1)+'.');close()}
+// Thư gửi bằng nút Gửi ngay có mã mid; script trả lại số lần ảnh trong thư được tải
+function openTag(c){const l=S.log.filter(x=>x.id===c.id&&x.mid).pop();if(!l)return'';const o=l.op;
+ return o&&o.f?`<div><span class="tag r3">Đã mở ${new Date(o.f).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})} · ${+o.n} lần</span></div>`:'<div><span class="tag">Chưa thấy mở</span></div>'}
+async function syncOpens(say){if(!S.set.gas_url||!S.set.gas_key)return;
+ try{const res=await (await fetch(S.set.gas_url,{method:'POST',body:JSON.stringify({key:S.set.gas_key,action:'opens'})})).json();
+  if(!res.ok||!res.opens)throw new Error(res.error||'Script chưa hỗ trợ đo mở thư');
+  for(const l of S.log)if(l.mid&&res.opens[l.mid])l.op=res.opens[l.mid];
+  save();if(!$('#dlg').open)render();if(say)toast('Đã cập nhật lượt mở.')}
+ catch(e){if(say)toast('Chưa lấy được lượt mở: '+e.message)}}
+function record(c,to,sub,v,mid){change(()=>{if(!c.step)c.v=v;c.step++;c.dr=null;if(c.st==='new')c.st='sent';c.next=c.step<4?plus(WAIT[c.step-1]):'';S.log.push({t:Date.now(),id:c.id,g:c.g,k:'sent',step:c.step,to,sub,mid})},'Đã ghi nhận email '+(c.step+1)+'.');close()}
 const A={
  close,undo(){if(undo){S=JSON.parse(undo);undo=null;save();$('#toast').style.display='none';render()}},
  import(){modal(`<h3>Nhập danh sách khách</h3><p class="mut">Dán bảng kèm dòng tiêu đề, hoặc chọn file CSV. Cần có cột Tên công ty. Khách trùng tên trong cùng nhóm sẽ được gộp.</p><label for="ig">Nhập vào nhóm</label><select id="ig">${Object.entries(GR).map(([k,n])=>`<option value="${k}" ${k===ui.g?'selected':''}>${n}</option>`).join('')}</select><input type="file" id="fcsv" accept=".csv,.txt,.tsv" aria-label="Chọn file CSV"><label for="paste">Dán bảng vào đây</label><textarea id="paste" rows="10"></textarea><div class="warn" id="w"></div>${END('doimport','Nhập')}`)},
@@ -225,16 +234,17 @@ const A={
  compose,
  gmail(){window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent($('#to').value)+'&su='+encodeURIComponent($('#su').value)+'&body='+encodeURIComponent($('#bo').value),'_blank','noopener')},
  savedraft(){cur.dr={su:$('#su').value,bo:$('#bo').value};if(save())toast('Đã lưu nháp.');render()},
+ opens(){syncOpens(true)},
  async send(){const b=$('#dlg [data-a=send]');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Bấm lần nữa để gửi';return}
   const c=cur,to=$('#to').value,subject=$('#su').value.trim(),body=$('#bo').value,v=$('#v').value,w=$('#w');
   if(!subject||!body.trim()){w.textContent='Thiếu tiêu đề hoặc nội dung.';return}
   if(/\{\w+\}/.test(subject+body)){w.textContent='Còn chỗ chưa điền, chưa gửi được.';return}
   if(sentToday()>=+S.set.limit){w.textContent='Đã đủ số email đặt cho hôm nay, chưa gửi.';return}
   b.disabled=true;b.textContent='Đang gửi…';let res;
-  try{res=await (await fetch(S.set.gas_url,{method:'POST',body:JSON.stringify({key:S.set.gas_key,to,subject,body})})).json()}
+  try{res=await (await fetch(S.set.gas_url,{method:'POST',body:JSON.stringify({key:S.set.gas_key,to,subject,body,self:S.set.gas_url})})).json()}
   catch(x){w.textContent='Không nhận được phản hồi. Kiểm tra mục Thư đã gửi trong Gmail trước khi gửi lại.';b.textContent='Chưa rõ kết quả';return}
   if(!res.ok){w.textContent='Chưa gửi được: '+res.error;b.textContent='Gửi ngay';b.disabled=false;delete b.dataset.ok;return}
-  record(c,to,subject,v);toast('Đã gửi tới '+to+'.')},
+  record(c,to,subject,v,res.id||undefined);toast('Đã gửi tới '+to+'.')},
  async copy(){try{await navigator.clipboard.writeText($('#su').value+'\n\n'+$('#bo').value);toast('Đã chép tiêu đề và nội dung.')}catch(e){toast('Trình duyệt không cho chép. Bôi đen rồi chép tay.')}},
  marksent(){record(cur,$('#to').value,$('#su').value,$('#v').value)},
  result(c){cur=c;modal(`<h3>Ghi kết quả</h3><div class="mut">${esc(c.name)}</div><label for="r">Kết quả</label><select id="r">${Object.entries(ST).slice(2).map(([k,n])=>`<option value="${k}" ${k===c.st?'selected':''}>${n}</option>`).join('')}</select><label for="rn">Ghi chú</label><textarea id="rn" rows="3">${esc(c.note)}</textarea><label for="rd">Hẹn liên hệ lại (không bắt buộc)</label><input type="date" id="rd">${END('saveresult','Lưu')}`)},
@@ -255,6 +265,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id==='kcn'){u
  if(t.id==='fjson'&&t.files[0]){try{const o=JSON.parse(await t.files[0].text());if(!valid(o))throw 0;change(()=>{S=up(o)},'Đã khôi phục '+o.c.length+' khách.')}catch(x){toast('File này không phải bản sao lưu của trang.')}t.value=''}});
 addEventListener('storage',e=>{if(e.key===KEY&&!$('#dlg').open){S=load();render()}});
 render();
+syncOpens();
 </script>
 </body>
 </html>
