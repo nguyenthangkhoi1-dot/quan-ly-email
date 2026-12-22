@@ -133,6 +133,63 @@ Phone / WhatsApp: {sdt_em}
 If you do not want to hear from me again, please reply "stop".`;
 const SET={ten_em:'',cong_ty_minh:'',cong_ty_en:'',dia_chi_en:'',sdt_em:'',link_ho_so:'',limit:15,gas_url:'',gas_key:''};
 const fresh=()=>up({c:[],log:[],tpl:structuredClone(TPL),sign:SIGN,set:{}});
+// Mẫu thư đầu theo nhóm khách, chọn trong lúc soạn
+const VAR={
+ "vn": [
+  {
+   "n": "Chào giá chung",
+   "a": "Tường Long Packaging | Chào giá thùng carton, hộp giấy",
+   "t": "Em chào {nguoi_nhan},\nEm là {ten_em}, bên công ty bao bì giấy Tường Long. Xưởng em ở Bình Chuẩn, Thuận An, làm thùng carton và hộp giấy. Nếu bên mình đang cần báo giá, anh/chị gửi em quy cách và số lượng nhé.\nEm cảm ơn anh/chị.\n{ten_em}, {sdt_em}"
+  },
+  {
+   "n": "Hàng may",
+   "a": "Tường Long Packaging | Thùng cho hàng may",
+   "t": "Em chào {nguoi_nhan},\nEm là {ten_em} bên Tường Long. Bên em làm thùng carton, không biết hàng may bên mình đang đặt thùng ở đâu rồi ạ? Nếu anh/chị muốn tham khảo thêm giá, cho em xin vài quy cách hay dùng, em tính rồi gửi lại.\nEm cảm ơn.\n{ten_em}, {sdt_em}"
+  },
+  {
+   "n": "Xin gửi báo giá",
+   "a": "Tường Long Packaging | Xin phép gửi báo giá",
+   "t": "Em chào {nguoi_nhan},\nEm là {ten_em}, công ty Tường Long. Em muốn gửi anh/chị báo giá thùng carton để mình có thêm chỗ so sánh. Anh/chị cho em xin kích thước, số lớp và số lượng mỗi tháng của một mã đang dùng được không ạ?\n{ten_em}, {sdt_em}"
+  },
+  {
+   "n": "Giới thiệu xưởng, kèm hồ sơ",
+   "a": "Tường Long Packaging | Bao bì giấy ở Thuận An",
+   "t": "Em chào {nguoi_nhan},\nEm bên bao bì Tường Long, xưởng ở Thuận An. Khi nào bên mình cần đặt thùng hoặc muốn hỏi giá, anh/chị cứ nhắn em qua mail này hoặc Zalo {sdt_em}.\nHồ sơ công ty em ở đây, anh/chị xem qua giúp em: {link_ho_so}\n{ten_em}"
+  },
+  {
+   "n": "Hỏi người phụ trách",
+   "a": "Tường Long Packaging | Hỏi người phụ trách mua bao bì",
+   "t": "Em chào {nguoi_nhan},\nEm là {ten_em} bên Tường Long, chuyên thùng carton và hộp giấy. Anh/chị cho em hỏi bên mình ai phụ trách mua bao bì ạ? Em xin email để gửi thông tin đúng người.\nEm cảm ơn anh/chị nhiều.\n{ten_em}, {sdt_em}"
+  }
+ ],
+ "xk": [
+  {
+   "n": "Pizza boxes",
+   "a": "Tuong Long Packaging | Pizza boxes",
+   "t": "Hi {nguoi_nhan},\nMy name is Khoi. I work for Tuong Long, a box factory in Vietnam. We make corrugated boxes, including pizza boxes. If you'd like a price from us, could you send me the size and quantity you usually order?\nThank you,\nKhoi"
+  },
+  {
+   "n": "Gift boxes",
+   "a": "Tuong Long Packaging | Gift boxes",
+   "t": "Hi {nguoi_nhan},\nI'm Khoi from Tuong Long in Vietnam. We make printed paper boxes. If you have any boxes coming up that you want priced, I'd be glad to quote. A photo and rough size is enough to start.\nBest regards,\nKhoi"
+  },
+  {
+   "n": "Printed cartons",
+   "a": "Tuong Long Packaging | Printed cartons",
+   "t": "Hi {nguoi_nhan},\nMy name is Khoi, from Tuong Long Paper Packaging in Vietnam. We print cartons and boxes. Are you open to getting a quote from a new supplier? If so, please send me the details of one carton and I'll work out the price.\nThank you,\nKhoi"
+  },
+  {
+   "n": "Shipping cartons",
+   "a": "Tuong Long Packaging | Shipping cartons",
+   "t": "Hi {nguoi_nhan},\nI'm Khoi from Tuong Long, a carton factory near Ho Chi Minh City. Do you buy any cartons in Vietnam? If you do, I'd like to quote for them.\nThanks,\nKhoi"
+  },
+  {
+   "n": "Ask who handles sourcing",
+   "a": "Tuong Long Packaging | Box factory in Vietnam",
+   "t": "Hello,\nMy name is Khoi. I'm with Tuong Long, a paper box factory in Vietnam. Could you tell me who handles box sourcing at your company? I'd like to send them our company profile.\nThank you,\nKhoi"
+  }
+ ]
+};
 function up(o){o.set={...SET,...o.set};if(!Array.isArray(o.tplx)||o.tplx.length!==4)o.tplx=structuredClone(TPLX);o.signx??=SIGNX;for(const c of o.c){c.g=c.g==='xk'?'xk':'vn';c.qg??=''}return o}
 const xk=()=>ui.g==='xk',T4=(g=ui.g)=>g==='xk'?S.tplx:S.tpl,mine=()=>S.c.filter(c=>c.g===ui.g),place=c=>c.g==='xk'?c.qg:c.kcn;
 let ui={g:localStorage.getItem(KEY+'_g')==='xk'?'xk':'vn',tab:'kh',f:'all',q:'',kcn:'',pg:1},undo=null,cur=null,tt,S=load();
@@ -166,7 +223,7 @@ function rList(){
  <td><button class="p" data-a="compose" data-id="${c.id}" ${!usable(c).length||CLOSED.includes(c.st)||c.step>3?'disabled':''}>Soạn email</button> <button data-a="result" data-id="${c.id}">Ghi kết quả</button> <button data-a="edit" data-id="${c.id}">Sửa</button></td></tr>`).join('')}</tbody></table></div>
  <div class="pg"><button data-pg="-1" ${ui.pg<2?'disabled':''}>Trước</button><span>${r.length} khách · trang ${ui.pg}/${P}</span><button data-pg="1" ${ui.pg>=P?'disabled':''}>Sau</button></div>`}
 function rMau(){$('#app').innerHTML=`<section class="card"><div class="bar"><h2>Chuỗi 4 email: ${GR[ui.g]}</h2><span class="sp"></span><button class="p" data-a="savetpl">Lưu mẫu</button></div><p class="mut">Chỗ tự điền: {nguoi_nhan} {cong_ty} {nganh} ${xk()?'{quoc_gia} {dia_chi_minh}':'{kcn}'} {ten_em} {cong_ty_minh} {sdt_em} {link_ho_so}. Các lần nhắc cách nhau ${WAIT.join(', ')} ngày.</p>
- ${T4().map((t,i)=>`<div class="tpl"><b>${esc(t.n)}</b><label for="a${i}">Tiêu đề${i?'':' A'}</label><input id="a${i}" value="${esc(t.a)}">${i?'':`<label for="b0">Tiêu đề B (để trống nếu không thử 2 tiêu đề)</label><input id="b0" value="${esc(t.b)}">`}<label for="t${i}">Nội dung</label><textarea id="t${i}" rows="8">${esc(t.t)}</textarea></div>`).join('')}<div class="tpl"><label for="sg">Chữ ký, tự thêm vào cuối mọi email</label><textarea id="sg" rows="7">${esc(xk()?S.signx:S.sign)}</textarea></div></section>`}
+ ${T4().map((t,i)=>`<div class="tpl"><b>${esc(t.n)}</b><label for="a${i}">Tiêu đề${i?'':' A'}</label><input id="a${i}" value="${esc(t.a)}">${i?'':`<label for="b0">Tiêu đề B (để trống nếu không thử 2 tiêu đề)</label><input id="b0" value="${esc(t.b)}">`}<label for="t${i}">Nội dung</label><textarea id="t${i}" rows="8">${esc(t.t)}</textarea></div>`).join('')}<div class="tpl"><label for="sg">Chữ ký, tự thêm vào cuối mọi email</label><textarea id="sg" rows="7">${esc(xk()?S.signx:S.sign)}</textarea></div></section><section class="card"><h2>Mẫu thư đầu theo nhóm khách</h2><p class="mut">Chọn ở ô "Mẫu thư đầu" khi soạn email 1. Sửa câu chữ ngay trong khung soạn trước khi gửi.</p>${VAR[ui.g].map(m=>`<div class="tpl"><b>${esc(m.n)}</b><div class="mut">${esc(m.a)}</div><div style="white-space:pre-wrap">${esc(m.t)}</div></div>`).join('')}</section>`}
 function rBC(){
  const c=mine().filter(x=>x.step),n=c.length,rep=c.filter(x=>x.rep).length,b=c.filter(x=>x.bo).length,q=c.filter(x=>x.qt).length,w=c.filter(x=>x.st==='win').length,pc=(a,d)=>d?(a/d*100).toFixed(1).replace('.',',')+'%':'–';
  const gi=Object.fromEntries(S.c.map(x=>[x.id,x.g])),lg=S.log.filter(l=>(gi[l.id]||l.g||'vn')===ui.g).reverse().slice(0,200),nm=Object.fromEntries(S.c.map(x=>[x.id,x.name]));
@@ -180,6 +237,7 @@ function fill(s,c){const x=c.g==='xk',m={...S.set,cong_ty:c.name,nguoi_nhan:c.ng
 function pick(g){const n=v=>S.c.filter(c=>c.g===g&&c.v===v).length;return T4(g)[0].b&&n('b')<n('a')?'b':'a'}
 function compose(c){cur=c;const i=c.step,t=T4(c.g)[i],v=i?'a':pick(c.g);const d=!i&&c.dr;
  modal(`<h3>${esc(t.n)}</h3><div class="mut">${esc(c.name)}</div><div class="two"><div><label for="to">Gửi tới</label><select id="to">${usable(c).map(e=>`<option value="${esc(e)}">${esc(e)} (${rate(e,c)[1]})</option>`).join('')}</select></div>${i||!t.b?`<input type="hidden" id="v" value="${v}">`:`<div><label for="v">Tiêu đề thử nghiệm</label><select id="v"><option value="a">Tiêu đề A</option><option value="b" ${v==='b'?'selected':''}>Tiêu đề B</option></select></div>`}</div>
+ ${i?'':`<label for="mk">Mẫu thư đầu</label><select id="mk"><option value="">${d?'Nháp đã lưu':'Mẫu chuẩn'}</option>${VAR[c.g].map((m,k)=>`<option value="${k}">${esc(m.n)}</option>`).join('')}</select>`}
  <label for="su">Tiêu đề</label><input id="su" value="${esc(fill(d?d.su:t[v],c))}"><label for="bo">Nội dung</label><textarea id="bo" rows="14">${esc(fill(d?d.bo:t.t.trimEnd()+"\n\n"+(c.g==="xk"?S.signx:S.sign).trim(),c))}</textarea><div class="warn" id="w"></div>
  <div class="end"><button data-a="close">Đóng</button><button data-a="savedraft">Lưu nháp</button><button data-a="copy">Chép nội dung</button><button data-a="gmail">1. Mở trong Gmail</button><button class="p" data-a="marksent">2. Đánh dấu đã gửi</button>${S.set.gas_url?'<button class="p" data-a="send">Gửi ngay</button>':''}</div>`);warn()}
 function warn(){if(!$('#w'))return;const m=[...new Set(($('#su').value+$('#bo').value).match(/\{\w+\}/g)||[])],a=[];if(m.length)a.push('Còn chỗ chưa điền: '+m.join(', ')+'. Điền ở Cài đặt hoặc sửa tay.');if(sentToday()>=+S.set.limit)a.push('Đã đủ số email đặt cho hôm nay.');$('#w').textContent=a.join(' ')}
@@ -268,6 +326,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.g){ui.g=d.g;ui.f='all';ui.q=ui.kcn='';ui.pg=1;try{localStorage.setItem(KEY+'_g',ui.g)}catch(x){}render()}else if(d.tab){ui.tab=d.tab;render()}else if(d.f){ui.f=d.f;ui.pg=1;render()}else if(d.pg){ui.pg+=+d.pg;rList()}else if(d.a)A[d.a](d.id?S.c.find(c=>c.id===d.id):undefined)});
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;ui.pg=1;rList()}if(['su','bo'].includes(e.target.id))warn()});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='kcn'){ui.kcn=t.value;ui.pg=1;rList()}
+ if(t.id==='mk'){const m=VAR[cur.g][t.value],d=cur.dr,b=T4(cur.g)[0],v=pick(cur.g);$('#v').value=m?'':v;$('#su').value=fill(m?m.a:d?d.su:b[v],cur);$('#bo').value=fill(m?m.t:d?d.bo:b.t.trimEnd()+'\n\n'+(cur.g==='xk'?S.signx:S.sign).trim(),cur);warn()}
  if(t.id==='v'){$('#su').value=fill(T4(cur.g)[0][t.value],cur);warn()}
  if(t.id==='fcsv'&&t.files[0])$('#paste').value=await t.files[0].text();
  if(t.id==='fjson'&&t.files[0]){try{const o=JSON.parse(await t.files[0].text());if(!valid(o))throw 0;change(()=>{S=up(o)},'Đã khôi phục '+o.c.length+' khách.')}catch(x){toast('File này không phải bản sao lưu của trang.')}t.value=''}});
