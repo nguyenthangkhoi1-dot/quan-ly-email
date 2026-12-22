@@ -131,7 +131,7 @@ const SIGNX=`Best regards,
 Phone / WhatsApp: {sdt_em}
 
 If you do not want to hear from me again, please reply "stop".`;
-const SET={ten_em:'',cong_ty_minh:'',cong_ty_en:'',dia_chi_en:'',sdt_em:'',link_ho_so:'',limit:15};
+const SET={ten_em:'',cong_ty_minh:'',cong_ty_en:'',dia_chi_en:'',sdt_em:'',link_ho_so:'',limit:15,gas_url:'',gas_key:''};
 const fresh=()=>up({c:[],log:[],tpl:structuredClone(TPL),sign:SIGN,set:{}});
 function up(o){o.set={...SET,...o.set};if(!Array.isArray(o.tplx)||o.tplx.length!==4)o.tplx=structuredClone(TPLX);o.signx??=SIGNX;for(const c of o.c){c.g=c.g==='xk'?'xk':'vn';c.qg??=''}return o}
 const xk=()=>ui.g==='xk',T4=(g=ui.g)=>g==='xk'?S.tplx:S.tpl,mine=()=>S.c.filter(c=>c.g===ui.g),place=c=>c.g==='xk'?c.qg:c.kcn;
@@ -181,7 +181,7 @@ function pick(g){const n=v=>S.c.filter(c=>c.g===g&&c.v===v).length;return T4(g)[
 function compose(c){cur=c;const i=c.step,t=T4(c.g)[i],v=i?'a':pick(c.g);const d=!i&&c.dr;
  modal(`<h3>${esc(t.n)}</h3><div class="mut">${esc(c.name)}</div><div class="two"><div><label for="to">Gửi tới</label><select id="to">${usable(c).map(e=>`<option value="${esc(e)}">${esc(e)} (${rate(e,c)[1]})</option>`).join('')}</select></div>${i||!t.b?`<input type="hidden" id="v" value="${v}">`:`<div><label for="v">Tiêu đề thử nghiệm</label><select id="v"><option value="a">Tiêu đề A</option><option value="b" ${v==='b'?'selected':''}>Tiêu đề B</option></select></div>`}</div>
  <label for="su">Tiêu đề</label><input id="su" value="${esc(fill(d?d.su:t[v],c))}"><label for="bo">Nội dung</label><textarea id="bo" rows="14">${esc(fill(d?d.bo:t.t.trimEnd()+"\n\n"+(c.g==="xk"?S.signx:S.sign).trim(),c))}</textarea><div class="warn" id="w"></div>
- <div class="end"><button data-a="close">Đóng</button><button data-a="savedraft">Lưu nháp</button><button data-a="copy">Chép nội dung</button><button data-a="gmail">1. Mở trong Gmail</button><button class="p" data-a="marksent">2. Đánh dấu đã gửi</button></div>`);warn()}
+ <div class="end"><button data-a="close">Đóng</button><button data-a="savedraft">Lưu nháp</button><button data-a="copy">Chép nội dung</button><button data-a="gmail">1. Mở trong Gmail</button><button class="p" data-a="marksent">2. Đánh dấu đã gửi</button>${S.set.gas_url?'<button class="p" data-a="send">Gửi ngay</button>':''}</div>`);warn()}
 function warn(){if(!$('#w'))return;const m=[...new Set(($('#su').value+$('#bo').value).match(/\{\w+\}/g)||[])],a=[];if(m.length)a.push('Còn chỗ chưa điền: '+m.join(', ')+'. Điền ở Cài đặt hoặc sửa tay.');if(sentToday()>=+S.set.limit)a.push('Đã đủ số email đặt cho hôm nay.');$('#w').textContent=a.join(' ')}
 function table(t){t=t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const h=t.split('\n')[0],sep=h.includes('\t')?'\t':(h.split(';').length>h.split(',').length?';':','),R=[];let r=[],f='',q=false;
  for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=x}else if(x==='"'&&f==='')q=true;else if(x===sep){r.push(f);f=''}else if(x==='\n'){r.push(f);R.push(r);r=[];f=''}else f+=x}
@@ -213,6 +213,7 @@ function doImport(){const gr=$('#ig').value,T=table($('#paste').value),w=$('#w')
  change(()=>{for(const x of list){const o=by.get(norm(x.name));if(o){mg++;o.email=[...new Set([...o.email,...x.email])];o.sdt=[...new Set([...o.sdt,...x.sdt])];for(const k of['nguoi','nganh','kcn','qg','dc','note','tm'])o[k]||=x[k]}else{const c=mk(x);S.c.push(c);by.set(norm(c.name),c);add++}}ui.g=gr;ui.f='all';ui.q=ui.kcn='';ui.pg=1},'x');
  toast(`${GR[gr]}: thêm ${add} khách mới, gộp ${mg} khách đã có.`,true);close()}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function record(c,to,sub,v){change(()=>{if(!c.step)c.v=v;c.step++;c.dr=null;if(c.st==='new')c.st='sent';c.next=c.step<4?plus(WAIT[c.step-1]):'';S.log.push({t:Date.now(),id:c.id,g:c.g,k:'sent',step:c.step,to,sub})},'Đã ghi nhận email '+(c.step+1)+'.');close()}
 const A={
  close,undo(){if(undo){S=JSON.parse(undo);undo=null;save();$('#toast').style.display='none';render()}},
  import(){modal(`<h3>Nhập danh sách khách</h3><p class="mut">Dán bảng kèm dòng tiêu đề, hoặc chọn file CSV. Cần có cột Tên công ty. Khách trùng tên trong cùng nhóm sẽ được gộp.</p><label for="ig">Nhập vào nhóm</label><select id="ig">${Object.entries(GR).map(([k,n])=>`<option value="${k}" ${k===ui.g?'selected':''}>${n}</option>`).join('')}</select><input type="file" id="fcsv" accept=".csv,.txt,.tsv" aria-label="Chọn file CSV"><label for="paste">Dán bảng vào đây</label><textarea id="paste" rows="10"></textarea><div class="warn" id="w"></div>${END('doimport','Nhập')}`)},
@@ -224,12 +225,22 @@ const A={
  compose,
  gmail(){window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent($('#to').value)+'&su='+encodeURIComponent($('#su').value)+'&body='+encodeURIComponent($('#bo').value),'_blank','noopener')},
  savedraft(){cur.dr={su:$('#su').value,bo:$('#bo').value};if(save())toast('Đã lưu nháp.');render()},
+ async send(){const b=$('#dlg [data-a=send]');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Bấm lần nữa để gửi';return}
+  const c=cur,to=$('#to').value,subject=$('#su').value.trim(),body=$('#bo').value,v=$('#v').value,w=$('#w');
+  if(!subject||!body.trim()){w.textContent='Thiếu tiêu đề hoặc nội dung.';return}
+  if(/\{\w+\}/.test(subject+body)){w.textContent='Còn chỗ chưa điền, chưa gửi được.';return}
+  if(sentToday()>=+S.set.limit){w.textContent='Đã đủ số email đặt cho hôm nay, chưa gửi.';return}
+  b.disabled=true;b.textContent='Đang gửi…';let res;
+  try{res=await (await fetch(S.set.gas_url,{method:'POST',body:JSON.stringify({key:S.set.gas_key,to,subject,body})})).json()}
+  catch(x){w.textContent='Không nhận được phản hồi. Kiểm tra mục Thư đã gửi trong Gmail trước khi gửi lại.';b.textContent='Chưa rõ kết quả';return}
+  if(!res.ok){w.textContent='Chưa gửi được: '+res.error;b.textContent='Gửi ngay';b.disabled=false;delete b.dataset.ok;return}
+  record(c,to,subject,v);toast('Đã gửi tới '+to+'.')},
  async copy(){try{await navigator.clipboard.writeText($('#su').value+'\n\n'+$('#bo').value);toast('Đã chép tiêu đề và nội dung.')}catch(e){toast('Trình duyệt không cho chép. Bôi đen rồi chép tay.')}},
- marksent(){const c=cur,to=$('#to').value,sub=$('#su').value,v=$('#v').value;change(()=>{if(!c.step)c.v=v;c.step++;c.dr=null;if(c.st==='new')c.st='sent';c.next=c.step<4?plus(WAIT[c.step-1]):'';S.log.push({t:Date.now(),id:c.id,g:c.g,k:'sent',step:c.step,to,sub})},'Đã ghi nhận email '+(c.step+1)+'.');close()},
+ marksent(){record(cur,$('#to').value,$('#su').value,$('#v').value)},
  result(c){cur=c;modal(`<h3>Ghi kết quả</h3><div class="mut">${esc(c.name)}</div><label for="r">Kết quả</label><select id="r">${Object.entries(ST).slice(2).map(([k,n])=>`<option value="${k}" ${k===c.st?'selected':''}>${n}</option>`).join('')}</select><label for="rn">Ghi chú</label><textarea id="rn" rows="3">${esc(c.note)}</textarea><label for="rd">Hẹn liên hệ lại (không bắt buộc)</label><input type="date" id="rd">${END('saveresult','Lưu')}`)},
  saveresult(){const c=cur,r=$('#r').value,note=$('#rn').value.trim(),d=$('#rd').value;change(()=>{c.st=r;c.note=note;c.next=CLOSED.includes(r)?'':d;if(REPLY.includes(r))c.rep=1;if(r==='bounce')c.bo=1;if(r==='quote')c.qt=1;S.log.push({t:Date.now(),id:c.id,g:c.g,k:'res',r,note})},'Đã ghi kết quả.');close()},
- settings(){const s=S.set;modal(`<h3>Cài đặt</h3><div class="two">${field('s_ten_em','Tên người gửi',s.ten_em)}${field('s_cong_ty_minh','Công ty mình (tiếng Việt)',s.cong_ty_minh)}${field('s_cong_ty_en','Công ty mình (tiếng Anh)',s.cong_ty_en)}${field('s_sdt_em','SĐT / Zalo',s.sdt_em)}${field('s_limit','Số email tối đa mỗi ngày',s.limit,'type="number" min="1"')}</div>${field('s_dia_chi_en','Địa chỉ công ty (tiếng Anh, dùng cho khách xuất khẩu)',s.dia_chi_en)}${field('s_link_ho_so','Link hồ sơ xưởng (Google Drive)',s.link_ho_so)}${END('saveset','Lưu')}`)},
- saveset(){change(()=>{for(const k of['ten_em','cong_ty_minh','cong_ty_en','dia_chi_en','sdt_em','link_ho_so'])S.set[k]=$('#s_'+k).value.trim();S.set.limit=Math.max(1,parseInt($('#s_limit').value)||15)},'Đã lưu cài đặt.');close()},
+ settings(){const s=S.set;modal(`<h3>Cài đặt</h3><div class="two">${field('s_ten_em','Tên người gửi',s.ten_em)}${field('s_cong_ty_minh','Công ty mình (tiếng Việt)',s.cong_ty_minh)}${field('s_cong_ty_en','Công ty mình (tiếng Anh)',s.cong_ty_en)}${field('s_sdt_em','SĐT / Zalo',s.sdt_em)}${field('s_limit','Số email tối đa mỗi ngày',s.limit,'type="number" min="1"')}</div>${field('s_dia_chi_en','Địa chỉ công ty (tiếng Anh, dùng cho khách xuất khẩu)',s.dia_chi_en)}${field('s_link_ho_so','Link hồ sơ xưởng (Google Drive)',s.link_ho_so)}<h3>Gửi thẳng từ trang (Google Apps Script)</h3>${field('s_gas_url','Link ứng dụng web (kết thúc bằng /exec)',s.gas_url)}${field('s_gas_key','Khóa bí mật (dán vào dòng KEY của script)',s.gas_key||[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''))}<div class="warn" id="w"></div>${END('saveset','Lưu')}`)},
+ saveset(){const u=$('#s_gas_url').value.trim();if(u&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){$('#w').textContent='Link phải bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec';return}change(()=>{for(const k of['ten_em','cong_ty_minh','cong_ty_en','dia_chi_en','sdt_em','link_ho_so','gas_url','gas_key'])S.set[k]=$('#s_'+k).value.trim();S.set.limit=Math.max(1,parseInt($('#s_limit').value)||15)},'Đã lưu cài đặt.');close()},
  savetpl(){change(()=>{T4().forEach((t,i)=>{t.a=$('#a'+i).value.trim();t.t=$('#t'+i).value});T4()[0].b=$('#b0').value.trim();S[xk()?'signx':'sign']=$('#sg').value},'Đã lưu mẫu.')},
  csv(){const q=x=>{x=String(x??'');if(/^[=+@-]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'};dl((xk()?'khach-xuat-khau-':'khach-viet-nam-')+day()+'.csv','\uFEFF'+[['Tên công ty','Người nhận','Email','SĐT','Ngành','KCN','Quốc gia','Địa chỉ','Trạng thái','Số lần gửi','Nhắc tiếp','Ghi chú'],...rows().map(c=>[c.name,c.nguoi,c.email.join(', '),c.sdt.join(', '),c.nganh,c.kcn,c.qg,c.dc,ST[c.st],c.step,vd(c.next),c.note])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')},
  backup(){dl('sao-luu-email-'+day()+'.json',JSON.stringify(S),'application/json')},
