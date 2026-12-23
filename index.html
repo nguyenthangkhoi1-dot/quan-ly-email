@@ -88,62 +88,60 @@ const KEY='qlemail_v1',PER=50,WAIT=[4,7,9];
 const ST={new:'Chưa gửi',sent:'Đã gửi, chờ trả lời',replied:'Đã trả lời',interest:'Quan tâm',quote:'Xin mẫu / báo giá',win:'Chốt đơn',noneed:'Không có nhu cầu',bounce:'Email bị trả về',stop:'Không nhận thêm'};
 const REPLY=['replied','interest','quote','win','noneed','stop'],CLOSED=['noneed','bounce','stop','win'];
 const TPL=[
-{n:'Email 1: Giới thiệu',a:'Bao bì giấy cho {cong_ty}',b:'Xin báo giá thử mẫu hộp bên {cong_ty} đang dùng',t:`Chào {nguoi_nhan},
-
-Em là {ten_em} bên {cong_ty_minh}, xưởng sản xuất hộp và bao bì giấy.
-
-Không biết bên mình có đang dùng hộp giấy hay thùng carton không ạ? Nếu có, {nguoi_nhan} gửi em ảnh hoặc kích thước một mẫu đang dùng, em báo giá để mình so sánh.
-
-Hồ sơ xưởng em để ở đây: {link_ho_so}`},
-{n:'Email 2: Nhắc lại',a:'Em gửi lại phần bao bì giấy cho {cong_ty}',b:'',t:`Chào {nguoi_nhan},
-
-Em gửi lại phòng khi mail trước bị trôi ạ.
-
-Nếu mảng bao bì do người khác phụ trách, {nguoi_nhan} cho em xin email hoặc số của người đó với ạ.`},
-{n:'Email 3: Mời làm mẫu',a:'Làm thử mẫu hộp cho {cong_ty}',b:'',t:`Chào {nguoi_nhan},
-
-Nếu bên mình đang cân nhắc thêm nhà cung cấp, em có thể trao đổi làm thử một mẫu theo đúng quy cách đang dùng để {nguoi_nhan} xem chất giấy và màu in trước.
-
-{nguoi_nhan} cần mẫu nào thì trả lời mail này giúp em ạ.`},
-{n:'Email 4: Thư cuối',a:'Em xin phép dừng ở đây ạ',b:'',t:`Chào {nguoi_nhan},
-
-Chắc hiện tại bên mình chưa cần nên em không gửi thêm nữa ạ. Khi nào cần báo giá bao bì, {nguoi_nhan} cứ nhắn em theo số bên dưới.`}];
-const SIGN=`
-
-{ten_em}
-{cong_ty_minh}
-{sdt_em}
-
-Nếu không muốn nhận mail từ em nữa, anh/chị trả lời "dừng" giúp em ạ.`;
+ {
+  "n": "Email 1: Giới thiệu",
+  "a": "Tường Long Packaging | Thùng carton và hộp giấy",
+  "b": "Tường Long Packaging | Xin báo giá một mã thùng",
+  "t": "Chào {nguoi_nhan},\n\nEm là {ten_em} bên bao bì Tường Long, xưởng ở Bình Chuẩn, Thuận An. Bên em làm thùng carton và hộp giấy theo kích thước khách đưa.\n\nBên mình có mã nào đang mua mà muốn so giá không ạ? Anh/chị gửi em kích thước với số lượng một tháng, em gửi báo giá lại trong 4 tiếng."
+ },
+ {
+  "n": "Email 2: Hỏi lại",
+  "a": "Tường Long Packaging | Mã thùng bên mình hay đặt",
+  "b": "",
+  "t": "Chào {nguoi_nhan},\n\nEm là {ten_em} bên Tường Long, hôm trước em có gửi mail về thùng carton và hộp giấy.\n\nBên mình hay đặt mã thùng nào nhất ạ? Anh/chị gửi em kích thước, số lớp với số lượng, em báo giá riêng mã đó để mình so."
+ },
+ {
+  "n": "Email 3: Gửi hồ sơ xưởng",
+  "a": "Tường Long Packaging | Hồ sơ xưởng em",
+  "b": "",
+  "t": "Chào {nguoi_nhan},\n\nEm gửi anh/chị hồ sơ xưởng Tường Long: {link_ho_so}\n\nTrong đó có mấy mẫu hộp bên em làm. Mẫu nào gần với hàng bên mình thì anh/chị nhắn em, em báo giá theo kích thước bên mình."
+ },
+ {
+  "n": "Email 4: Xin số, thư cuối",
+  "a": "Tường Long Packaging | Em xin số người mua bao bì",
+  "b": "",
+  "t": "Chào {nguoi_nhan},\n\nEm có gửi mấy mail mà chưa nói chuyện được với bên mình. Anh/chị cho em xin số điện thoại hoặc Zalo của người mua bao bì được không ạ? Em gọi hỏi quy cách thùng.\n\nNếu bên mình có chỗ làm ổn rồi thì anh/chị nhắn em một câu, em không gửi nữa."
+ }
+];
+const SIGN="Em cảm ơn anh/chị.\n{ten_em}, {sdt_em} (Zalo)";
 const GR={vn:'Khách Việt Nam',xk:'Khách xuất khẩu'};
 const TPLX=[
-{n:'Email 1: Giới thiệu (tiếng Anh)',a:'Paper packaging for {cong_ty}',b:'A price to compare for your paper boxes',t:`Dear {nguoi_nhan},
-
-I am {ten_em} at {cong_ty_minh}, a paper box and paper packaging factory in Vietnam.
-
-Do you currently buy paper boxes or cartons from overseas suppliers? If so, please send me a photo or the specifications of one item, with the quantity you need, and I will send you a price to compare.
-
-Our company profile: {link_ho_so}`},
-{n:'Email 2: Nhắc lại (tiếng Anh)',a:'Following up: paper packaging for {cong_ty}',b:'',t:`Dear {nguoi_nhan},
-
-I am writing again in case my last email got buried.
-
-If someone else handles packaging at {cong_ty}, could you please tell me who I should contact?`},
-{n:'Email 3: Mời làm mẫu (tiếng Anh)',a:'A sample box for {cong_ty}',b:'',t:`Dear {nguoi_nhan},
-
-If you are considering another packaging supplier, we can discuss making a sample to your specifications, so you can check the paper and print quality first.
-
-Just reply with the item you have in mind.`},
-{n:'Email 4: Thư cuối (tiếng Anh)',a:'My last email about packaging',b:'',t:`Dear {nguoi_nhan},
-
-I guess packaging is not a priority for you right now, so I will stop writing. If you need a quote later, just reply to this email.`}];
-const SIGNX=`Best regards,
-{ten_em}
-{cong_ty_minh}
-{dia_chi_minh}
-Phone / WhatsApp: {sdt_em}
-
-If you do not want to hear from me again, please reply "stop".`;
+ {
+  "n": "Email 1: Giới thiệu (tiếng Anh)",
+  "a": "Tuong Long Packaging | Cartons and paper boxes from Vietnam",
+  "b": "Tuong Long Packaging | A price for one of your boxes",
+  "t": "Hi {nguoi_nhan},\n\nMy name is Khoi, from Tuong Long, a carton and paper box factory in Vietnam.\n\nIs there a box you buy now that you'd like another price on? Send me the size, paper and quantity, and I'll work it out for you."
+ },
+ {
+  "n": "Email 2: Hỏi lại (tiếng Anh)",
+  "a": "Tuong Long Packaging | The box you order most",
+  "b": "",
+  "t": "Hi {nguoi_nhan},\n\nThis is Khoi from Tuong Long in Vietnam. I wrote to you recently about cartons and paper boxes.\n\nWhich box do you order most often? If you send me its size and quantity, I'll price that one for you."
+ },
+ {
+  "n": "Email 3: Mời xem hồ sơ (tiếng Anh)",
+  "a": "Tuong Long Packaging | Our company profile",
+  "b": "",
+  "t": "Hi {nguoi_nhan},\n\nHere is our company profile: https://drive.google.com/file/d/1ECe9zo8ZtxRv72ZjSQK3f1U6AYTaFBJp/view\n\nIt shows some of the boxes we make. If one is close to what you buy, tell me which one and how many you need."
+ },
+ {
+  "n": "Email 4: Hỏi người phụ trách, thư cuối (tiếng Anh)",
+  "a": "Tuong Long Packaging | Who buys your packaging?",
+  "b": "",
+  "t": "Hi {nguoi_nhan},\n\nAm I writing to the right person about boxes? If someone else buys them, could you give me their name or email?\n\nIf you already have a supplier you're happy with, just tell me and I'll stop writing."
+ }
+];
+const SIGNX="Thank you,\nKhoi\n{sdt_em}";
 const SET={ten_em:'',cong_ty_minh:'',cong_ty_en:'',dia_chi_en:'',sdt_em:'',link_ho_so:'',limit:15,gas_url:'',gas_key:''};
 const fresh=()=>up({c:[],log:[],tpl:structuredClone(TPL),sign:SIGN,set:{}});
 // Mẫu thư đầu theo nhóm khách, chọn trong lúc soạn
@@ -167,7 +165,7 @@ const VAR={
   {
    "n": "Giới thiệu xưởng, kèm hồ sơ",
    "a": "Tường Long Packaging | Bao bì giấy ở Thuận An",
-   "t": "Em chào {nguoi_nhan},\nEm bên bao bì Tường Long, xưởng ở Thuận An. Khi nào bên mình cần đặt thùng hoặc muốn hỏi giá, anh/chị cứ nhắn em qua mail này hoặc Zalo {sdt_em}.\nHồ sơ công ty em ở đây, anh/chị xem qua giúp em: {link_ho_so}\n{ten_em}"
+   "t": "Chào {nguoi_nhan},\nEm bên bao bì Tường Long, xưởng ở Thuận An. Khi nào bên mình cần đặt thùng hoặc muốn hỏi giá, anh/chị cứ nhắn em qua mail này hoặc Zalo {sdt_em}.\nHồ sơ công ty em ở đây, anh/chị xem qua giúp em: {link_ho_so}\n{ten_em}"
   },
   {
    "n": "Hỏi người phụ trách",
@@ -209,34 +207,34 @@ const NHAC={
   {
    "n": "Hỏi lại",
    "a": "Tường Long Packaging | Em hỏi lại về thùng carton",
-   "t": "Em chào {nguoi_nhan},\nEm là {ten_em} bên Tường Long, hôm trước em có gửi mail về thùng carton và hộp giấy. Bên mình có mã nào đang cần báo giá không ạ? Anh/chị gửi em kích thước với số lượng, em tính rồi gửi lại.\nEm cảm ơn.\n{ten_em}, {sdt_em}"
+   "t": "Chào {nguoi_nhan},\n\nEm là {ten_em} bên Tường Long, làm thùng carton và hộp giấy. Không biết mail trước của em có tới đúng người mua bao bì bên mình không ạ.\n\nSắp tới bên mình có đợt đặt thùng nào thì anh/chị cho em báo giá thử một mã nhé.\n\nEm cảm ơn anh/chị.\n{ten_em}, {sdt_em} (Zalo)"
   },
   {
    "n": "Gửi hồ sơ xưởng",
-   "a": "Tường Long Packaging | Hồ sơ xưởng em",
-   "t": "Em chào {nguoi_nhan},\nEm gửi anh/chị hồ sơ xưởng Tường Long để mình xem máy móc và mấy mẫu hộp bên em làm: {link_ho_so}\nCó mẫu nào gần với hàng bên mình thì anh/chị nhắn em, em báo giá.\n{ten_em}, {sdt_em}"
+   "a": "Tường Long Packaging | Xưởng em ở Bình Chuẩn",
+   "t": "Chào {nguoi_nhan},\n\nEm là {ten_em} bên Tường Long, xưởng ở Bình Chuẩn, Thuận An. Anh/chị xem qua hồ sơ xưởng giúp em: {link_ho_so}\n\nBên mình đang dùng thùng mấy lớp ạ? Em hỏi để báo giá đúng loại giấy.\n\nEm cảm ơn anh/chị.\n{ten_em}, {sdt_em} (Zalo)"
   },
   {
    "n": "Xin số để gọi",
    "a": "Tường Long Packaging | Em xin số liên hệ",
-   "t": "Em chào {nguoi_nhan},\nEm là {ten_em} bên bao bì Tường Long. Anh/chị cho em xin số điện thoại hoặc Zalo được không ạ? Em gọi hỏi quy cách thùng bên mình cho nhanh.\nEm cảm ơn anh/chị.\n{ten_em}, {sdt_em}"
+   "t": "Chào {nguoi_nhan},\n\nEm là {ten_em} bên bao bì Tường Long. Em muốn hỏi vài câu về quy cách thùng bên mình, gọi điện chắc nhanh hơn gửi mail.\n\nAnh/chị cho em xin số hoặc Zalo của người mua bao bì nhé.\n\nEm cảm ơn anh/chị.\n{ten_em}, {sdt_em} (Zalo)"
   }
  ],
  "xk": [
   {
    "n": "Ask again",
-   "a": "Tuong Long Packaging | Following up on boxes",
-   "t": "Hi {nguoi_nhan},\nThis is Khoi from Tuong Long in Vietnam. I wrote to you recently about boxes. Is there anything you need a price on at the moment? If you send me the size and quantity, I'll work it out for you.\nThank you,\nKhoi"
+   "a": "Tuong Long Packaging | Your next box order",
+   "t": "Hi {nguoi_nhan},\n\nI'm Khoi, from Tuong Long, a box factory in Vietnam. Did my last email reach the person who buys your boxes?\n\nIf you have an order coming up, I'd like to quote on one item. A photo with the size and quantity is enough.\n\nThank you,\nKhoi\n{sdt_em}"
   },
   {
    "n": "Offer the company profile",
-   "a": "Tuong Long Packaging | Our company profile",
-   "t": "Hi {nguoi_nhan},\nIt's Khoi from Tuong Long. Would you like me to send our company profile? It shows the factory and some of the boxes we make.\nBest regards,\nKhoi"
+   "a": "Tuong Long Packaging | Some of the boxes we make",
+   "t": "Hi {nguoi_nhan},\n\nI'm Khoi, from Tuong Long in Vietnam. You can see some of our boxes here: https://drive.google.com/file/d/1ECe9zo8ZtxRv72ZjSQK3f1U6AYTaFBJp/view\n\nWhat do you buy more of, corrugated cartons or printed paper boxes? Once I know, I can ask you for the right details.\n\nThank you,\nKhoi\n{sdt_em}"
   },
   {
    "n": "Ask for the right person",
    "a": "Tuong Long Packaging | Who should I write to?",
-   "t": "Hi {nguoi_nhan},\nI'm not sure if you are the right person for packaging. If someone else looks after it, could you give me their name or email?\nThank you,\nKhoi"
+   "t": "Hi {nguoi_nhan},\n\nMy name is Khoi, from Tuong Long, a box factory in Vietnam.\n\nCould you tell me who buys packaging at {cong_ty}? I'd like to write to them directly.\n\nThank you,\nKhoi\n{sdt_em}"
   }
  ]
 };
@@ -302,7 +300,7 @@ function rCL(){
  <div class="bd">${REMK.map(([k,t,d])=>{const r=by(k);return`<div class="col"><h3>${t}<span>${r.length}</span></h3><p class="mut">${d}</p>${r.map(x=>card(x.c,x.h)).join('')||'<div class="mut">Chưa có ai.</div>'}</div>`}).join('')}</div>
  ${none.length?`<details class="rest"><summary>Chưa thấy người mở: ${none.length} khách</summary><p class="mut">Khi tới ngày nhắc, gửi lại với tiêu đề khác hoặc tìm email của người khác.</p><div class="bd">${none.map(x=>card(x.c,x.h)).join('')}</div></details>`:''}`}</section>`}
 function rMau(){$('#app').innerHTML=`<section class="card"><div class="bar"><h2>Chuỗi 4 email: ${GR[ui.g]}</h2><span class="sp"></span><button class="p" data-a="savetpl">Lưu mẫu</button></div><p class="mut">Chỗ tự điền: {nguoi_nhan} {cong_ty} {nganh} ${xk()?'{quoc_gia} {dia_chi_minh}':'{kcn}'} {ten_em} {cong_ty_minh} {sdt_em} {link_ho_so}. Các lần nhắc cách nhau ${WAIT.join(', ')} ngày.</p>
- ${T4().map((t,i)=>`<div class="tpl"><b>${esc(t.n)}</b><label for="a${i}">Tiêu đề${i?'':' A'}</label><input id="a${i}" value="${esc(t.a)}">${i?'':`<label for="b0">Tiêu đề B (để trống nếu không thử 2 tiêu đề)</label><input id="b0" value="${esc(t.b)}">`}<label for="t${i}">Nội dung</label><textarea id="t${i}" rows="8">${esc(t.t)}</textarea></div>`).join('')}<div class="tpl"><label for="sg">Chữ ký, tự thêm vào cuối mọi email</label><textarea id="sg" rows="7">${esc(xk()?S.signx:S.sign)}</textarea></div></section><section class="card"><h2>Mẫu thư đầu theo nhóm khách</h2><p class="mut">Chọn ở ô "Mẫu thư đầu" khi soạn email 1. Sửa câu chữ ngay trong khung soạn trước khi gửi.</p>${VAR[ui.g].map(m=>`<div class="tpl"><b>${esc(m.n)}</b><div class="mut">${esc(m.a)}</div><div style="white-space:pre-wrap">${esc(m.t)}</div></div>`).join('')}</section>`}
+ ${T4().map((t,i)=>`<div class="tpl"><b>${esc(t.n)}</b><label for="a${i}">Tiêu đề${i?'':' A'}</label><input id="a${i}" value="${esc(t.a)}">${i?'':`<label for="b0">Tiêu đề B (để trống nếu không thử 2 tiêu đề)</label><input id="b0" value="${esc(t.b)}">`}<label for="t${i}">Nội dung</label><textarea id="t${i}" rows="8">${esc(t.t)}</textarea></div>`).join('')}<div class="tpl"><label for="sg">Chữ ký, tự thêm vào cuối mọi email</label><textarea id="sg" rows="7">${esc(xk()?S.signx:S.sign)}</textarea></div></section><section class="card"><h2>Mẫu thư đầu theo nhóm khách</h2><p class="mut">Chọn ở ô "Mẫu thư đầu" khi soạn email 1. Sửa câu chữ ngay trong khung soạn trước khi gửi.</p>${VAR[ui.g].map(m=>`<div class="tpl"><b>${esc(m.n)}</b><div class="mut">${esc(m.a)}</div><div style="white-space:pre-wrap">${esc(m.t)}</div></div>`).join('')}</section><section class="card"><h2>Mẫu thư nhắc thay thế</h2><p class="mut">Chọn ở ô "Mẫu thư nhắc" khi soạn từ email 2 trở đi.</p>${NHAC[ui.g].map(m=>`<div class="tpl"><b>${esc(m.n)}</b><div class="mut">${esc(m.a)}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.t)}</div></div>`).join('')}</section>`}
 function rBC(){
  const c=mine().filter(x=>x.step),n=c.length,rep=c.filter(x=>x.rep).length,b=c.filter(x=>x.bo).length,q=c.filter(x=>x.qt).length,w=c.filter(x=>x.st==='win').length,pc=(a,d)=>d?(a/d*100).toFixed(1).replace('.',',')+'%':'–';
  const gi=Object.fromEntries(S.c.map(x=>[x.id,x.g])),lg=S.log.filter(l=>(gi[l.id]||l.g||'vn')===ui.g).reverse().slice(0,200),nm=Object.fromEntries(S.c.map(x=>[x.id,x.name]));
