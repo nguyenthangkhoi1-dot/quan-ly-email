@@ -59,11 +59,21 @@ textarea{resize:vertical}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1c2620;color:#fff;border-radius:9px;padding:9px 14px;display:none;gap:12px;align-items:center;z-index:9}
 #toast button{padding:2px 9px;color:#1c2620}
 @media(max-width:800px){main{display:block}nav{width:auto;display:flex;overflow:auto;padding:8px}nav button{width:auto;gap:7px;white-space:nowrap}.two{grid-template-columns:1fr}.card{margin:8px}}
+#sync{color:#d5e6da}
+.fun{display:grid;gap:6px;margin:4px 0 14px;max-width:760px}.fun div{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center}.fun i{display:block;height:22px;border-radius:5px;background:var(--c);min-width:3px}.fun span{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}.fun .hl i{background:#d97706}
+.bd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.col{background:var(--bg);border-radius:10px;padding:10px;min-width:0}.col h3{font-size:14px;margin:0;display:flex;justify-content:space-between}.col>p{margin:2px 0 10px}
+.cd{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px;margin-bottom:8px;overflow-wrap:anywhere}.cd .end{justify-content:flex-start;margin-top:8px;gap:6px}.cd button{padding:4px 9px}.cd input{padding:3px 6px}
+.cd label{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:13px}
+.op{display:flex;align-items:center;gap:3px;margin:6px 0 2px;font-size:13px}.op i{width:9px;height:9px;border-radius:50%;background:#dfe6e1}.op i.on{background:#d97706}.op b{margin-left:5px}
+.rest summary{cursor:pointer;font-weight:600;padding:6px 0}
+@media(max-width:1250px){.bd{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}}
+@media(max-width:800px){.fun div{grid-template-columns:112px 1fr}}
 </style>
 </head>
 <body>
 <header><b>✉️ Quản lý email marketing</b>
-<button data-tab="kh">Khách hàng</button><button data-tab="mau">Mẫu email</button><button data-tab="bc">Báo cáo</button>
+<button data-tab="kh">Khách hàng</button><button data-tab="cl">Chăm lại</button><button data-tab="mau">Mẫu email</button><button data-tab="bc">Báo cáo</button>
 <span class="sp"></span><button data-a="settings">Cài đặt</button><button data-a="backup">Sao lưu</button><button data-a="restore">Khôi phục</button><button data-a="syncnow">Đồng bộ</button><span class="mut" id="sync"></span></header>
 <div id="grp" role="group" aria-label="Nhóm khách"></div>
 <main id="app"></main>
@@ -190,6 +200,43 @@ const VAR={
   }
  ]
 };
+// Mẫu thư nhắc, chọn khi soạn từ thư thứ 2
+const NHAC={
+ "vn": [
+  {
+   "n": "Hỏi lại",
+   "a": "Tường Long Packaging | Em hỏi lại về thùng carton",
+   "t": "Em chào {nguoi_nhan},\nEm là {ten_em} bên Tường Long, hôm trước em có gửi mail về thùng carton và hộp giấy. Bên mình có mã nào đang cần báo giá không ạ? Anh/chị gửi em kích thước với số lượng, em tính rồi gửi lại.\nEm cảm ơn.\n{ten_em}, {sdt_em}"
+  },
+  {
+   "n": "Gửi hồ sơ xưởng",
+   "a": "Tường Long Packaging | Hồ sơ xưởng em",
+   "t": "Em chào {nguoi_nhan},\nEm gửi anh/chị hồ sơ xưởng Tường Long để mình xem máy móc và mấy mẫu hộp bên em làm: {link_ho_so}\nCó mẫu nào gần với hàng bên mình thì anh/chị nhắn em, em báo giá.\n{ten_em}, {sdt_em}"
+  },
+  {
+   "n": "Xin số để gọi",
+   "a": "Tường Long Packaging | Em xin số liên hệ",
+   "t": "Em chào {nguoi_nhan},\nEm là {ten_em} bên bao bì Tường Long. Anh/chị cho em xin số điện thoại hoặc Zalo được không ạ? Em gọi hỏi quy cách thùng bên mình cho nhanh.\nEm cảm ơn anh/chị.\n{ten_em}, {sdt_em}"
+  }
+ ],
+ "xk": [
+  {
+   "n": "Ask again",
+   "a": "Tuong Long Packaging | Following up on boxes",
+   "t": "Hi {nguoi_nhan},\nThis is Khoi from Tuong Long in Vietnam. I wrote to you recently about boxes. Is there anything you need a price on at the moment? If you send me the size and quantity, I'll work it out for you.\nThank you,\nKhoi"
+  },
+  {
+   "n": "Offer the company profile",
+   "a": "Tuong Long Packaging | Our company profile",
+   "t": "Hi {nguoi_nhan},\nIt's Khoi from Tuong Long. Would you like me to send our company profile? It shows the factory and some of the boxes we make.\nBest regards,\nKhoi"
+  },
+  {
+   "n": "Ask for the right person",
+   "a": "Tuong Long Packaging | Who should I write to?",
+   "t": "Hi {nguoi_nhan},\nI'm not sure if you are the right person for packaging. If someone else looks after it, could you give me their name or email?\nThank you,\nKhoi"
+  }
+ ]
+};
 function up(o){o.set={...SET,...o.set};if(!Array.isArray(o.tplx)||o.tplx.length!==4)o.tplx=structuredClone(TPLX);o.signx??=SIGNX;for(const c of o.c){c.g=c.g==='xk'?'xk':'vn';c.qg??=''}return o}
 const xk=()=>ui.g==='xk',T4=(g=ui.g)=>g==='xk'?S.tplx:S.tpl,mine=()=>S.c.filter(c=>c.g===ui.g),place=c=>c.g==='xk'?c.qg:c.kcn;
 let ui={g:localStorage.getItem(KEY+'_g')==='xk'?'xk':'vn',tab:'kh',f:'all',q:'',kcn:'',pg:1},undo=null,cur=null,tt,S=load();
@@ -207,7 +254,7 @@ const F={all:['Tất cả',()=>true],new:['Chưa gửi',c=>c.st==='new'],due:['C
 function toast(m,u){const t=$('#toast');t.innerHTML=esc(m)+(u?' <button data-a="undo">Hoàn tác</button>':'');t.style.display='flex';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',7000)}
 function change(fn,msg){undo=JSON.stringify(S);fn();if(save())toast(msg,true);render()}
 function rows(){const q=norm(ui.q);return mine().filter(c=>F[ui.f][1](c)&&(!ui.kcn||place(c)===ui.kcn)&&(!q||norm([c.name,c.nganh,c.kcn,c.qg,c.dc,c.note,c.nguoi,...c.email,...c.sdt].join(' ')).includes(q)))}
-function render(){$('#grp').innerHTML=Object.entries(GR).map(([k,n])=>`<button data-g="${k}" aria-pressed="${k===ui.g}" class="${k===ui.g?'on':''}">${n}<span>${S.c.filter(c=>c.g===k).length}</span></button>`).join('');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));({kh:rKH,mau:rMau,bc:rBC})[ui.tab]()}
+function render(){$('#grp').innerHTML=Object.entries(GR).map(([k,n])=>`<button data-g="${k}" aria-pressed="${k===ui.g}" class="${k===ui.g?'on':''}">${n}<span>${S.c.filter(c=>c.g===k).length}</span></button>`).join('');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));({kh:rKH,cl:rCL,mau:rMau,bc:rBC})[ui.tab]()}
 function rKH(){
  const ks=[...new Set(mine().map(place).filter(Boolean))].sort();
  $('#app').innerHTML=`<nav>${Object.entries(F).map(([k,[n,fn]])=>`<button data-f="${k}" class="${ui.f===k?'on':''}">${n}<span>${mine().filter(fn).length}</span></button>`).join('')}</nav>
@@ -218,10 +265,33 @@ function rList(){
  $('#list').innerHTML=!r.length?`<div class="empty">${mine().length?'Không có khách nào khớp bộ lọc này.':xk()?'Chưa có khách xuất khẩu. Bấm <b>Nhập danh sách</b> rồi dán bảng từ Excel hoặc Google Sheets.':'Chưa có khách Việt Nam. Bấm <b>Nhập danh sách</b> rồi dán bảng từ Excel, Google Sheets hoặc nút Chép ở mục Beverage.'}</div>`:
  `<div class="wrap"><table><thead><tr><th>STT</th><th>Công ty</th><th>Ngành</th><th>${xk()?'Quốc gia':'KCN'} / Địa chỉ</th><th>SĐT</th><th>Trạng thái</th><th>Nhắc tiếp</th><th></th></tr></thead><tbody>${r.slice((ui.pg-1)*PER,ui.pg*PER).map((c,i)=>`<tr><td class="n">${(ui.pg-1)*PER+i+1}</td>
  <td><div class="name">${esc(c.name)}</div><div class="mut">${c.email.length?[...c.email].sort((a,b)=>rate(b,c)[0]-rate(a,c)[0]).map(e=>{const[n,w]=rate(e,c);return`${esc(e)} <span class="tag r${n}" title="${w}">${RN[n]}: ${w}</span>`}).join('<br>'):'Chưa có email'}</div>${c.note?`<div class="mut">📝 ${esc(c.note)}</div>`:''}${c.dr?'<div><span class="tag replied">Có nháp</span></div>':''}${openTag(c)}</td><td>${esc(c.nganh)}</td><td>${place(c)?`<b>${esc(place(c))}</b><br>`:''}<span class="mut">${esc(c.dc)}</span></td>
- <td>${c.sdt.map(p=>c.g==='xk'?(p[0]==='+'?`<a href="https://wa.me/${p.slice(1)}" target="_blank" rel="noopener">${p} WhatsApp</a>`:esc(p)):/^0[35789]\d{8}$/.test(p)?`<a href="https://zalo.me/${p}" target="_blank" rel="noopener">${p} Zalo</a>`:esc(p)).join('<br>')}</td>
+ <td>${tel(c)}</td>
  <td><span class="tag ${c.st}">${ST[c.st]}</span><div class="mut">${c.step?`Đã gửi ${c.step}/4`:''}</div></td><td class="${due(c)?'due':''}">${vd(c.next)}</td>
  <td><button class="p" data-a="compose" data-id="${c.id}" ${!usable(c).length||CLOSED.includes(c.st)||c.step>3?'disabled':''}>Soạn email</button> <button data-a="result" data-id="${c.id}">Ghi kết quả</button> <button data-a="edit" data-id="${c.id}">Sửa</button></td></tr>`).join('')}</tbody></table></div>
  <div class="pg"><button data-pg="-1" ${ui.pg<2?'disabled':''}>Trước</button><span>${r.length} khách · trang ${ui.pg}/${P}</span><button data-pg="1" ${ui.pg>=P?'disabled':''}>Sau</button></div>`}
+// Máy quét thư của công ty tải ảnh ngay khi thư tới, nên lượt mở trong 3 phút đầu không tính là người mở.
+// op.f: lần đầu, op.n: tổng lượt tải, op.r: số lần mở sau 3 phút (script gộp các lượt cách nhau dưới 10 phút), op.l: lần cuối, op.s: lúc gửi
+const EARLY=180000;
+function hit(l){const o=l.op;if(!o||!o.f)return{n:0,at:0,scan:0};const late=o.f-l.t>EARLY,n=(o.r||0)+(!o.s&&late?1:0);return{n,at:n?(o.r&&o.l)||o.f:0,scan:n?0:+o.n}}
+function heat(c){const L=S.log.filter(x=>x.id===c.id&&x.k==='sent'&&x.mid);if(!L.length)return null;const h=L.map(hit),z=h[h.length-1];return{n:h.reduce((a,x)=>a+x.n,0),at:Math.max(...h.map(x=>x.at)),last:z.n,scan:z.scan,sent:L[L.length-1].t}}
+const REMK=[['many','Mở nhiều lần','Ưu tiên gọi hoặc nhắn trước'],['open','Đã mở','Gửi thư nhắc khi tới ngày'],['maybe','Chưa chắc','Ảnh tải nhiều lần lúc vừa gửi, có thể là máy'],['again','Đã nhắc lại','Đang chờ họ mở thư mới'],['reply','Đã trả lời','Báo giá, đừng để nguội']];
+function lane(c,h){if(['replied','interest','quote'].includes(c.st))return'reply';if(!h||c.st!=='sent')return'';if(h.last)return h.n>1?'many':'open';if(c.step>1)return'again';return h.scan>2?'maybe':'none'}
+const dm=t=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+const tel=c=>c.sdt.map(p=>c.g==='xk'?(p[0]==='+'?`<a href="https://wa.me/${p.slice(1)}" target="_blank" rel="noopener">${p} WhatsApp</a>`:esc(p)):/^0[35789]\d{8}$/.test(p)?`<a href="https://zalo.me/${p}" target="_blank" rel="noopener">${p} Zalo</a>`:esc(p)).join('<br>');
+function card(c,h){const no=c.st!=='sent'||!usable(c).length||c.step>3;return`<div class="cd"><div class="name">${esc(c.name)}</div><div class="mut">${esc([c.nguoi,c.nganh].filter(Boolean).join(' · '))}</div>
+ ${h&&h.n?`<div class="op">${[1,2,3,4,5].map(i=>`<i class="${i<=h.n?'on':''}"></i>`).join('')}<b>${h.n} lần</b></div><div class="mut">Gần nhất ${dm(h.at)}</div>`:''}
+ <div class="mut">${h?`Thư ${c.step}, gửi ${dm(h.sent)}`:ST[c.st]}</div>${c.sdt.length?`<div>${tel(c)}</div>`:''}
+ <label class="${due(c)?'due':''}">${due(c)?'Tới hẹn':'Nhắc ngày'} <input type="date" data-next="${c.id}" value="${esc(c.next)}"></label>
+ <div class="end">${no?'':`<button class="p" data-a="compose" data-id="${c.id}">Soạn thư nhắc</button>`}<button data-a="result" data-id="${c.id}">Ghi kết quả</button></div></div>`}
+function rCL(){
+ const all=mine().filter(c=>c.step).map(c=>{const h=heat(c);return{c,h,k:lane(c,h)}}),by=k=>all.filter(x=>x.k===k).sort((a,b)=>(b.h?.n||0)-(a.h?.n||0)||(b.h?.at||0)-(a.h?.at||0)),none=by('none');
+ const n=all.length,ok=all.filter(x=>!x.c.bo).length,op=all.filter(x=>x.h&&x.h.n).length,scan=all.filter(x=>x.h&&!x.h.n&&x.h.scan).length;
+ const fun=[['Đã gửi',n],['Tới hộp thư',ok],['Có người mở',op,1],['Đã trả lời',all.filter(x=>x.c.rep).length],['Xin mẫu / báo giá',all.filter(x=>x.c.qt).length],['Chốt đơn',all.filter(x=>x.c.st==='win').length]];
+ $('#app').innerHTML=`<section class="card"><div class="bar"><h2>Chăm lại khách đã mở thư: ${GR[ui.g]}</h2><span class="sp"></span>${S.set.gas_url?'<button data-a="opens">Cập nhật lượt mở / trả về</button>':''}</div>
+ ${!n?'<div class="empty">Chưa gửi thư nào cho nhóm này. Gửi thư ở mục Khách hàng, ai mở sẽ hiện ở đây.</div>':`<div class="fun">${fun.map(([t,v,hl])=>`<div class="${hl?'hl':''}">${t}<span><i style="width:${v/n*80}%"></i><b>${v}</b></span></div>`).join('')}</div>
+ ${scan?`<p class="mut">${scan} khách chỉ có lượt tải ảnh trong 3 phút đầu sau khi gửi. Đó thường là máy quét thư của công ty họ nên không tính là đã mở.</p>`:''}
+ <div class="bd">${REMK.map(([k,t,d])=>{const r=by(k);return`<div class="col"><h3>${t}<span>${r.length}</span></h3><p class="mut">${d}</p>${r.map(x=>card(x.c,x.h)).join('')||'<div class="mut">Chưa có ai.</div>'}</div>`}).join('')}</div>
+ ${none.length?`<details class="rest"><summary>Chưa thấy người mở: ${none.length} khách</summary><p class="mut">Khi tới ngày nhắc, gửi lại với tiêu đề khác hoặc tìm email của người khác.</p><div class="bd">${none.map(x=>card(x.c,x.h)).join('')}</div></details>`:''}`}</section>`}
 function rMau(){$('#app').innerHTML=`<section class="card"><div class="bar"><h2>Chuỗi 4 email: ${GR[ui.g]}</h2><span class="sp"></span><button class="p" data-a="savetpl">Lưu mẫu</button></div><p class="mut">Chỗ tự điền: {nguoi_nhan} {cong_ty} {nganh} ${xk()?'{quoc_gia} {dia_chi_minh}':'{kcn}'} {ten_em} {cong_ty_minh} {sdt_em} {link_ho_so}. Các lần nhắc cách nhau ${WAIT.join(', ')} ngày.</p>
  ${T4().map((t,i)=>`<div class="tpl"><b>${esc(t.n)}</b><label for="a${i}">Tiêu đề${i?'':' A'}</label><input id="a${i}" value="${esc(t.a)}">${i?'':`<label for="b0">Tiêu đề B (để trống nếu không thử 2 tiêu đề)</label><input id="b0" value="${esc(t.b)}">`}<label for="t${i}">Nội dung</label><textarea id="t${i}" rows="8">${esc(t.t)}</textarea></div>`).join('')}<div class="tpl"><label for="sg">Chữ ký, tự thêm vào cuối mọi email</label><textarea id="sg" rows="7">${esc(xk()?S.signx:S.sign)}</textarea></div></section><section class="card"><h2>Mẫu thư đầu theo nhóm khách</h2><p class="mut">Chọn ở ô "Mẫu thư đầu" khi soạn email 1. Sửa câu chữ ngay trong khung soạn trước khi gửi.</p>${VAR[ui.g].map(m=>`<div class="tpl"><b>${esc(m.n)}</b><div class="mut">${esc(m.a)}</div><div style="white-space:pre-wrap">${esc(m.t)}</div></div>`).join('')}</section>`}
 function rBC(){
@@ -237,7 +307,7 @@ function fill(s,c){const x=c.g==='xk',m={...S.set,cong_ty:c.name,nguoi_nhan:c.ng
 function pick(g){const n=v=>S.c.filter(c=>c.g===g&&c.v===v).length;return T4(g)[0].b&&n('b')<n('a')?'b':'a'}
 function compose(c){cur=c;const i=c.step,t=T4(c.g)[i],v=i?'a':pick(c.g);const d=!i&&c.dr;
  modal(`<h3>${esc(t.n)}</h3><div class="mut">${esc(c.name)}</div><div class="two"><div><label for="to">Gửi tới</label><select id="to">${usable(c).map(e=>`<option value="${esc(e)}">${esc(e)} (${rate(e,c)[1]})</option>`).join('')}</select></div>${i||!t.b?`<input type="hidden" id="v" value="${v}">`:`<div><label for="v">Tiêu đề thử nghiệm</label><select id="v"><option value="a">Tiêu đề A</option><option value="b" ${v==='b'?'selected':''}>Tiêu đề B</option></select></div>`}</div>
- ${i?'':`<label for="mk">Mẫu thư đầu</label><select id="mk"><option value="">${d?'Nháp đã lưu':'Mẫu chuẩn'}</option>${VAR[c.g].map((m,k)=>`<option value="${k}">${esc(m.n)}</option>`).join('')}</select>`}
+ ${`<label for="mk">${i?'Mẫu thư nhắc':'Mẫu thư đầu'}</label><select id="mk"><option value="">${d?'Nháp đã lưu':i?t.n:'Mẫu chuẩn'}</option>${(i?NHAC:VAR)[c.g].map((m,k)=>`<option value="${k}">${esc(m.n)}</option>`).join('')}</select>`}
  <label for="su">Tiêu đề</label><input id="su" value="${esc(fill(d?d.su:t[v],c))}"><label for="bo">Nội dung</label><textarea id="bo" rows="14">${esc(fill(d?d.bo:t.t.trimEnd()+"\n\n"+(c.g==="xk"?S.signx:S.sign).trim(),c))}</textarea><div class="warn" id="w"></div>
  <div class="end"><button data-a="close">Đóng</button><button data-a="savedraft">Lưu nháp</button><button data-a="copy">Chép nội dung</button><button data-a="gmail">1. Mở trong Gmail</button><button class="p" data-a="marksent">2. Đánh dấu đã gửi</button>${S.set.gas_url?'<button class="p" data-a="send">Gửi ngay</button>':''}</div>`);warn()}
 function warn(){if(!$('#w'))return;const m=[...new Set(($('#su').value+$('#bo').value).match(/\{\w+\}/g)||[])],a=[];if(m.length)a.push('Còn chỗ chưa điền: '+m.join(', ')+'. Điền ở Cài đặt hoặc sửa tay.');if(sentToday()>=+S.set.limit)a.push('Đã đủ số email đặt cho hôm nay.');$('#w').textContent=a.join(' ')}
@@ -272,8 +342,8 @@ function doImport(){const gr=$('#ig').value,T=table($('#paste').value),w=$('#w')
  toast(`${GR[gr]}: thêm ${add} khách mới, gộp ${mg} khách đã có.`,true);close()}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 // Thư gửi bằng nút Gửi ngay có mã mid; script trả lại số lần ảnh trong thư được tải
-function openTag(c){const l=S.log.filter(x=>x.id===c.id&&x.mid).pop();if(!l)return'';const o=l.op;
- return o&&o.f?`<div><span class="tag r3">Đã mở ${new Date(o.f).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})} · ${+o.n} lần</span></div>`:'<div><span class="tag">Chưa thấy mở</span></div>'}
+function openTag(c){const h=heat(c);if(!h)return'';
+ return h.n?`<div><span class="tag r3">Đã mở ${h.n} lần · ${dm(h.at)}</span></div>`:`<div><span class="tag">${h.scan>2?'Chưa chắc có người mở':'Chưa thấy người mở'}</span></div>`}
 async function syncOpens(say){if(!S.set.gas_url||!S.set.gas_key)return;
  try{const res=await (await fetch(S.set.gas_url,{method:'POST',body:JSON.stringify({key:S.set.gas_key,action:'opens'})})).json();
   if(!res.ok||!res.opens)throw new Error(res.error||'Script chưa hỗ trợ đo mở thư');
@@ -360,8 +430,9 @@ const A={
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.g){ui.g=d.g;ui.f='all';ui.q=ui.kcn='';ui.pg=1;try{localStorage.setItem(KEY+'_g',ui.g)}catch(x){}render()}else if(d.tab){ui.tab=d.tab;render()}else if(d.f){ui.f=d.f;ui.pg=1;render()}else if(d.pg){ui.pg+=+d.pg;rList()}else if(d.a)A[d.a](d.id?S.c.find(c=>c.id===d.id):undefined)});
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;ui.pg=1;rList()}if(['su','bo'].includes(e.target.id))warn()});
-document.addEventListener('change',async e=>{const t=e.target;if(t.id==='kcn'){ui.kcn=t.value;ui.pg=1;rList()}
- if(t.id==='mk'){const m=VAR[cur.g][t.value],d=cur.dr,b=T4(cur.g)[0],v=pick(cur.g);$('#v').value=m?'':v;$('#su').value=fill(m?m.a:d?d.su:b[v],cur);$('#bo').value=fill(m?m.t:d?d.bo:b.t.trimEnd()+'\n\n'+(cur.g==='xk'?S.signx:S.sign).trim(),cur);warn()}
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.next){const c=S.c.find(x=>x.id===t.dataset.next);if(c)change(()=>{c.next=t.value},t.value?'Đã hẹn nhắc ngày '+vd(t.value)+'.':'Đã bỏ hẹn nhắc.')}
+ if(t.id==='kcn'){ui.kcn=t.value;ui.pg=1;rList()}
+ if(t.id==='mk'){const i=cur.step,m=(i?NHAC:VAR)[cur.g][t.value],d=!i&&cur.dr,b=T4(cur.g)[i],v=i?'a':pick(cur.g);$('#v').value=m&&!i?'':v;$('#su').value=fill(m?m.a:d?d.su:b[v],cur);$('#bo').value=fill(m?m.t:d?d.bo:b.t.trimEnd()+'\n\n'+(cur.g==='xk'?S.signx:S.sign).trim(),cur);warn()}
  if(t.id==='v'){$('#su').value=fill(T4(cur.g)[0][t.value],cur);warn()}
  if(t.id==='fcsv'&&t.files[0])$('#paste').value=await t.files[0].text();
  if(t.id==='fjson'&&t.files[0]){try{const o=JSON.parse(await t.files[0].text());if(!valid(o))throw 0;change(()=>{S=up(o)},'Đã khôi phục '+o.c.length+' khách.')}catch(x){toast('File này không phải bản sao lưu của trang.')}t.value=''}});

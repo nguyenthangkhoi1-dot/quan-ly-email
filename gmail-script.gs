@@ -29,7 +29,7 @@ function doPost(e) {
     const id = Utilities.getUuid();
     const track = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(d.self || '');
     const pixel = track ? '<img src="' + d.self + '?o=' + id + '" width="1" height="1" alt="">' : '';
-    if (track) props.setProperty('o_' + id, JSON.stringify({f: 0, n: 0}));
+    if (track) props.setProperty('o_' + id, JSON.stringify({f: 0, n: 0, s: Date.now()}));
     GmailApp.sendEmail(d.to, d.subject, d.body, {name: 'Tuong Long Packaging', htmlBody: html_(d.body) + '<br><br>--<br>' + sig + pixel});
     props.setProperty(day, String(n + 1));
     return out({ok: true, id: track ? id : ''});
@@ -71,8 +71,14 @@ function doGet(e) {
       const v = props.getProperty('o_' + id);
       if (v) {
         const o = JSON.parse(v);
-        if (!o.f) o.f = Date.now();
+        const now = Date.now();
+        if (!o.f) o.f = now;
         o.n++;
+        // sau 3 phut moi tinh la nguoi mo; cac luot cach nhau duoi 10 phut gop lam mot
+        if (!o.s || now - o.s > 180000) {
+          if (!o.r || now - o.l > 600000) o.r = (o.r || 0) + 1;
+          o.l = now;
+        }
         props.setProperty('o_' + id, JSON.stringify(o));
       }
     } finally {
