@@ -64,7 +64,7 @@ textarea{resize:vertical}
 <body>
 <header><b>✉️ Quản lý email marketing</b>
 <button data-tab="kh">Khách hàng</button><button data-tab="mau">Mẫu email</button><button data-tab="bc">Báo cáo</button>
-<span class="sp"></span><button data-a="settings">Cài đặt</button><button data-a="backup">Sao lưu</button><button data-a="restore">Khôi phục</button></header>
+<span class="sp"></span><button data-a="settings">Cài đặt</button><button data-a="backup">Sao lưu</button><button data-a="restore">Khôi phục</button><button data-a="syncnow">Đồng bộ</button><span class="mut" id="sync"></span></header>
 <div id="grp" role="group" aria-label="Nhóm khách"></div>
 <main id="app"></main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
@@ -195,7 +195,7 @@ const xk=()=>ui.g==='xk',T4=(g=ui.g)=>g==='xk'?S.tplx:S.tpl,mine=()=>S.c.filter(
 let ui={g:localStorage.getItem(KEY+'_g')==='xk'?'xk':'vn',tab:'kh',f:'all',q:'',kcn:'',pg:1},undo=null,cur=null,tt,S=load();
 function valid(o){return o&&Array.isArray(o.c)&&Array.isArray(o.log)&&Array.isArray(o.tpl)&&o.tpl.length===4&&o.set}
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o))return up(o)}catch(e){}return fresh()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Không lưu được, trình duyệt hết chỗ. Hãy bấm Sao lưu ngay.');return false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));if(!applying)queueSync();return true}catch(e){toast('Không lưu được, trình duyệt hết chỗ. Hãy bấm Sao lưu ngay.');return false}}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -289,6 +289,34 @@ function markBounces(list){let n=0;
   c.st='bounce';c.bo=1;c.next='';S.log.push({t:b.t,id:c.id,g:c.g,k:'res',r:'bounce',note:'Tự phát hiện: '+b.to});n++}
  return n}
 function record(c,to,sub,v,mid){change(()=>{if(!c.step)c.v=v;c.step++;c.dr=null;if(c.st==='new')c.st='sent';c.next=c.step<4?plus(WAIT[c.step-1]):'';S.log.push({t:Date.now(),id:c.id,g:c.g,k:'sent',step:c.step,to,sub,mid})},'Đã ghi nhận email '+(c.step+1)+'.');close()}
+// Đồng bộ giữa các máy qua Google Apps Script. Link và khóa chỉ nằm ở từng máy, không đồng bộ.
+const BKEY=KEY+'_base',RKEY=KEY+'_rev';
+let syncT,syncQ=Promise.resolve(),applying=false;
+const stable=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+const shared=s=>{const{gas_url,gas_key,...set}=s.set;return{c:s.c,log:s.log,tpl:s.tpl,tplx:s.tplx,sign:s.sign,signx:s.signx,set}};
+// so ba bản: bản đã đồng bộ lần trước (b), máy này (l), bản trên script (r)
+function merge3(b,l,r,both){const e=(x,y)=>stable(x)===stable(y);return e(l,r)?l:e(l,b)?r:e(r,b)?l:l===undefined?r:r===undefined?l:both(l,r)}
+function mergeList(b,l,r,key,both){const m=a=>new Map((a||[]).map(x=>[key(x),x])),B=m(b),L=m(l),R=m(r);return[...new Set([...R.keys(),...L.keys()])].map(k=>merge3(B.get(k),L.get(k),R.get(k),both)).filter(Boolean)}
+function merge(b,l,r){const o={c:mergeList(b?.c,l.c,r.c,c=>c.id,(x,y)=>x.step>y.step?x:y),log:mergeList(b?.log,l.log,r.log,x=>[x.t,x.id,x.k,x.step].join('|'),(x,y)=>({...y,...x})).sort((x,y)=>x.t-y.t)};
+ for(const k of['tpl','tplx','sign','signx','set'])o[k]=b?merge3(b[k],l[k],r[k],x=>x):r[k];return o}
+const api=async d=>(await fetch(S.set.gas_url,{method:'POST',body:JSON.stringify({key:S.set.gas_key,...d})})).json();
+function syncNote(t){const e=$('#sync');if(e)e.textContent=t}
+async function syncOnce(force){if(!S.set.gas_url||!S.set.gas_key)return false;
+ for(let n=0;n<3;n++){let base=null,have=0;try{base=JSON.parse(localStorage.getItem(BKEY));have=base?+localStorage.getItem(RKEY)||0:0}catch(e){}
+  const p=await api({action:'pull',have});if(!p.ok||p.rev===undefined)throw new Error(p.error||'Script chưa hỗ trợ đồng bộ');
+  // đang mở hộp soạn hay sửa khách thì chưa thay dữ liệu, làm lại sau
+  if(!force&&$('#dlg').open){queueSync();return false}
+  const server=p.data?JSON.parse(p.data):p.rev&&p.rev===have?base:null;
+  if(p.rev&&!server)throw new Error('Không đọc được dữ liệu trên script');
+  const local=JSON.parse(JSON.stringify(shared(S))),next=server?merge(base,local,server):local;
+  if(stable(next)!==stable(local)){const{gas_url,gas_key}=S.set;S=up(JSON.parse(JSON.stringify({...next,set:{...next.set,gas_url,gas_key}})));undo=null;applying=true;save();applying=false;render()}
+  const out=JSON.stringify(shared(S));let rev=p.rev;
+  if(!server||stable(JSON.parse(out))!==stable(server)){const w=await api({action:'push',rev,data:out});if(w.conflict)continue;if(!w.ok)throw new Error(w.error||'Chưa lưu được lên script');rev=w.rev}
+  try{localStorage.setItem(BKEY,out);localStorage.setItem(RKEY,rev)}catch(e){localStorage.removeItem(BKEY)}
+  syncNote('Đã đồng bộ lúc '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));return true}
+ throw new Error('Máy khác đang lưu liên tục, thử lại sau')}
+function sync(force,say){return syncQ=syncQ.then(()=>syncOnce(force)).then(ok=>{if(say&&ok)toast('Đã đồng bộ.');return ok},e=>{syncNote('Chưa đồng bộ được: '+e.message);if(say)toast('Chưa đồng bộ được: '+e.message);return false})}
+function queueSync(){clearTimeout(syncT);syncT=setTimeout(()=>sync(),2000)}
 const A={
  close,undo(){if(undo){S=JSON.parse(undo);undo=null;save();$('#toast').style.display='none';render()}},
  import(){modal(`<h3>Nhập danh sách khách</h3><p class="mut">Dán bảng kèm dòng tiêu đề, hoặc chọn file CSV. Cần có cột Tên công ty. Khách trùng tên trong cùng nhóm sẽ được gộp.</p><label for="ig">Nhập vào nhóm</label><select id="ig">${Object.entries(GR).map(([k,n])=>`<option value="${k}" ${k===ui.g?'selected':''}>${n}</option>`).join('')}</select><input type="file" id="fcsv" accept=".csv,.txt,.tsv" aria-label="Chọn file CSV"><label for="paste">Dán bảng vào đây</label><textarea id="paste" rows="10"></textarea><div class="warn" id="w"></div>${END('doimport','Nhập')}`)},
@@ -301,21 +329,28 @@ const A={
  gmail(){window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent($('#to').value)+'&su='+encodeURIComponent($('#su').value)+'&body='+encodeURIComponent($('#bo').value),'_blank','noopener')},
  savedraft(){cur.dr={su:$('#su').value,bo:$('#bo').value};if(save())toast('Đã lưu nháp.');render()},
  opens(){syncOpens(true)},
+ syncnow(){if(!S.set.gas_url||!S.set.gas_key)toast('Vào Cài đặt điền link và khóa trước.');else sync(false,true)},
  async send(){const b=$('#dlg [data-a=send]');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Bấm lần nữa để gửi';return}
   const c=cur,to=$('#to').value,subject=$('#su').value.trim(),body=$('#bo').value,v=$('#v').value,w=$('#w');
   if(!subject||!body.trim()){w.textContent='Thiếu tiêu đề hoặc nội dung.';return}
   if(/\{\w+\}/.test(subject+body)){w.textContent='Còn chỗ chưa điền, chưa gửi được.';return}
   if(sentToday()>=+S.set.limit){w.textContent='Đã đủ số email đặt cho hôm nay, chưa gửi.';return}
-  b.disabled=true;b.textContent='Đang gửi…';let res;
+  b.disabled=true;b.textContent='Đang kiểm tra…';
+  // lấy dữ liệu mới nhất trước khi gửi để không gửi trùng với máy khác
+  const step=c.step,fresh2=await sync(true),now=S.c.find(x=>x.id===c.id);
+  if(!fresh2){w.textContent='Chưa đồng bộ được nên chưa gửi. Kiểm tra mạng rồi bấm lại.';b.textContent='Gửi ngay';b.disabled=false;delete b.dataset.ok;return}
+  if(!now||now.step!==step){w.textContent='Khách này vừa được gửi hoặc sửa ở máy khác. Đóng hộp này rồi mở lại.';return}
+  if(sentToday()>=+S.set.limit){w.textContent='Đã đủ số email đặt cho hôm nay, chưa gửi.';b.textContent='Gửi ngay';return}
+  b.textContent='Đang gửi…';let res;
   try{res=await (await fetch(S.set.gas_url,{method:'POST',body:JSON.stringify({key:S.set.gas_key,to,subject,body,self:S.set.gas_url})})).json()}
   catch(x){w.textContent='Không nhận được phản hồi. Kiểm tra mục Thư đã gửi trong Gmail trước khi gửi lại.';b.textContent='Chưa rõ kết quả';return}
   if(!res.ok){w.textContent='Chưa gửi được: '+res.error;b.textContent='Gửi ngay';b.disabled=false;delete b.dataset.ok;return}
-  record(c,to,subject,v,res.id||undefined);toast('Đã gửi tới '+to+'.')},
+  cur=S.c.find(x=>x.id===c.id)||c;record(cur,to,subject,v,res.id||undefined);toast('Đã gửi tới '+to+'.')},
  async copy(){try{await navigator.clipboard.writeText($('#su').value+'\n\n'+$('#bo').value);toast('Đã chép tiêu đề và nội dung.')}catch(e){toast('Trình duyệt không cho chép. Bôi đen rồi chép tay.')}},
  marksent(){record(cur,$('#to').value,$('#su').value,$('#v').value)},
  result(c){cur=c;modal(`<h3>Ghi kết quả</h3><div class="mut">${esc(c.name)}</div><label for="r">Kết quả</label><select id="r">${Object.entries(ST).slice(2).map(([k,n])=>`<option value="${k}" ${k===c.st?'selected':''}>${n}</option>`).join('')}</select><label for="rn">Ghi chú</label><textarea id="rn" rows="3">${esc(c.note)}</textarea><label for="rd">Hẹn liên hệ lại (không bắt buộc)</label><input type="date" id="rd">${END('saveresult','Lưu')}`)},
  saveresult(){const c=cur,r=$('#r').value,note=$('#rn').value.trim(),d=$('#rd').value;change(()=>{c.st=r;c.note=note;c.next=CLOSED.includes(r)?'':d;if(REPLY.includes(r))c.rep=1;if(r==='bounce')c.bo=1;if(r==='quote')c.qt=1;S.log.push({t:Date.now(),id:c.id,g:c.g,k:'res',r,note})},'Đã ghi kết quả.');close()},
- settings(){const s=S.set;modal(`<h3>Cài đặt</h3><div class="two">${field('s_ten_em','Tên người gửi',s.ten_em)}${field('s_cong_ty_minh','Công ty mình (tiếng Việt)',s.cong_ty_minh)}${field('s_cong_ty_en','Công ty mình (tiếng Anh)',s.cong_ty_en)}${field('s_sdt_em','SĐT / Zalo',s.sdt_em)}${field('s_limit','Số email tối đa mỗi ngày',s.limit,'type="number" min="1"')}</div>${field('s_dia_chi_en','Địa chỉ công ty (tiếng Anh, dùng cho khách xuất khẩu)',s.dia_chi_en)}${field('s_link_ho_so','Link hồ sơ xưởng (Google Drive)',s.link_ho_so)}<h3>Gửi thẳng từ trang (Google Apps Script)</h3>${field('s_gas_url','Link ứng dụng web (kết thúc bằng /exec)',s.gas_url)}${field('s_gas_key','Khóa bí mật (dán vào dòng KEY của script)',s.gas_key||[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''))}<div class="warn" id="w"></div>${END('saveset','Lưu')}`)},
+ settings(){const s=S.set;modal(`<h3>Cài đặt</h3><div class="two">${field('s_ten_em','Tên người gửi',s.ten_em)}${field('s_cong_ty_minh','Công ty mình (tiếng Việt)',s.cong_ty_minh)}${field('s_cong_ty_en','Công ty mình (tiếng Anh)',s.cong_ty_en)}${field('s_sdt_em','SĐT / Zalo',s.sdt_em)}${field('s_limit','Số email tối đa mỗi ngày',s.limit,'type="number" min="1"')}</div>${field('s_dia_chi_en','Địa chỉ công ty (tiếng Anh, dùng cho khách xuất khẩu)',s.dia_chi_en)}${field('s_link_ho_so','Link hồ sơ xưởng (Google Drive)',s.link_ho_so)}<h3>Gửi thẳng từ trang và đồng bộ (Google Apps Script)</h3><p class="mut">Máy thứ hai: dán đúng link và khóa đang dùng ở máy chính, bấm Lưu. Dữ liệu tự tải về.</p>${field('s_gas_url','Link ứng dụng web (kết thúc bằng /exec)',s.gas_url)}${field('s_gas_key','Khóa bí mật (dán vào dòng KEY của script)',s.gas_key||[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''))}<div class="warn" id="w"></div>${END('saveset','Lưu')}`)},
  saveset(){const u=$('#s_gas_url').value.trim();if(u&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){$('#w').textContent='Link phải bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec';return}change(()=>{for(const k of['ten_em','cong_ty_minh','cong_ty_en','dia_chi_en','sdt_em','link_ho_so','gas_url','gas_key'])S.set[k]=$('#s_'+k).value.trim();S.set.limit=Math.max(1,parseInt($('#s_limit').value)||15)},'Đã lưu cài đặt.');close()},
  savetpl(){change(()=>{T4().forEach((t,i)=>{t.a=$('#a'+i).value.trim();t.t=$('#t'+i).value});T4()[0].b=$('#b0').value.trim();S[xk()?'signx':'sign']=$('#sg').value},'Đã lưu mẫu.')},
  csv(){const q=x=>{x=String(x??'');if(/^[=+@-]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'};dl((xk()?'khach-xuat-khau-':'khach-viet-nam-')+day()+'.csv','\uFEFF'+[['Tên công ty','Người nhận','Email','SĐT','Ngành','KCN','Quốc gia','Địa chỉ','Trạng thái','Số lần gửi','Nhắc tiếp','Ghi chú'],...rows().map(c=>[c.name,c.nguoi,c.email.join(', '),c.sdt.join(', '),c.nganh,c.kcn,c.qg,c.dc,ST[c.st],c.step,vd(c.next),c.note])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')},
@@ -332,7 +367,8 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id==='kcn'){u
  if(t.id==='fjson'&&t.files[0]){try{const o=JSON.parse(await t.files[0].text());if(!valid(o))throw 0;change(()=>{S=up(o)},'Đã khôi phục '+o.c.length+' khách.')}catch(x){toast('File này không phải bản sao lưu của trang.')}t.value=''}});
 addEventListener('storage',e=>{if(e.key===KEY&&!$('#dlg').open){S=load();render()}});
 render();
-syncOpens();
+sync().then(()=>syncOpens());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 </script>
 </body>
 </html>

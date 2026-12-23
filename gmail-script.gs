@@ -1,7 +1,7 @@
 // Script gui email cho trang Quan ly email. Chay trong tai khoan tuonglongpack@gmail.com.
 // Khoa bi mat: Cai dat du an (banh rang) > Thuoc tinh tap lenh > them KEY = khoa lay trong muc Cai dat cua trang.
 // Can them dich vu: Dich vu (+) > Gmail API (de lay chu ky Gmail).
-const LIMIT = 50; // so email toi da moi ngay
+const LIMIT = 90; // so email toi da moi ngay
 
 function doPost(e) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -13,6 +13,10 @@ function doPost(e) {
     if (key.length < 20 || d.key !== key) return out({ok: false, error: 'Sai khóa bí mật'});
     if (d.action === 'opens') return out({ok: true, opens: opens_(props)});
     if (d.action === 'bounces') return out({ok: true, bounces: bounces_()});
+    if (d.action === 'pull' || d.action === 'push') {
+      lock.waitLock(20000);
+      return out(sync_(props, d));
+    }
     if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(d.to || '')) return out({ok: false, error: 'Địa chỉ email không hợp lệ'});
     if (!d.subject || !d.body) return out({ok: false, error: 'Thiếu tiêu đề hoặc nội dung'});
     const sig = signature_();
@@ -34,6 +38,26 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Dong bo du lieu giua cac may: nen lai roi chia nho vao Thuoc tinh tap lenh
+function sync_(props, d) {
+  const rev = Number(props.getProperty('d_rev') || 0), n = Number(props.getProperty('d_n') || 0);
+  if (d.action === 'pull') {
+    if (!rev || d.have === rev) return {ok: true, rev: rev, data: null};
+    let s = '';
+    for (let i = 0; i < n; i++) s += props.getProperty('d_' + i);
+    const blob = Utilities.newBlob(Utilities.base64Decode(s), 'application/x-gzip');
+    return {ok: true, rev: rev, data: Utilities.ungzip(blob).getDataAsString('UTF-8')};
+  }
+  if (d.rev !== rev) return {ok: false, conflict: true};
+  const b64 = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(String(d.data), 'text/plain', 'd.json')).getBytes());
+  if (b64.length > 350000) return {ok: false, error: 'Du lieu qua lon de dong bo'};
+  const p = {d_rev: String(rev + 1), d_n: String(Math.ceil(b64.length / 8000))};
+  for (let i = 0; i * 8000 < b64.length; i++) p['d_' + i] = b64.substr(i * 8000, 8000);
+  props.setProperties(p);
+  for (let i = Number(p.d_n); i < n; i++) props.deleteProperty('d_' + i);
+  return {ok: true, rev: rev + 1};
 }
 
 // Anh trong thu goi vao day khi khach mo thu. Chi ghi cho ma da gui.
